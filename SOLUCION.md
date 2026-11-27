@@ -2,7 +2,7 @@
 
 Reto técnico 03 · Perxia 2.0 · Periferia IT Group · Tatiana Maya · noviembre de 2026
 
-**Link:** <https://LINK-PENDIENTE.onrender.com> · **Repositorio:** <https://github.com/tmtmaya18-crypto/reto03-agente-oc-sap> · **Verificación sin modelo:** `bun install && bun run demo.ts`
+**Link:** <https://agente-oc-sap-60cr.onrender.com> · **Repositorio:** <https://github.com/tmtmaya18-crypto/reto03-agente-oc-sap> · **Verificación sin modelo:** `bun install && bun run demo.ts`
 
 ---
 
