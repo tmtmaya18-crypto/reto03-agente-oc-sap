@@ -193,6 +193,15 @@ describe("varias confirmaciones abiertas a la vez", () => {
     expect(t3.pendientes.map((x) => x.caso)).toEqual(["sol-004"])
   })
 
+  test("la prueba manual 2: 'confimo' (con error) con dos pendientes y luego 'ambos'", async () => {
+    const { a } = agente([...dosPendientes, { texto: "¿Cuál?" }, { herramientas: [{ nombre: "oc_crear", args: { caso: "sol-004", confirmado: true } }, { nombre: "oc_crear", args: { caso: "sol-005", confirmado: true } }] }, { texto: "Listas." }])
+    const t1 = await a.turno(undefined, "procesa sol-004 y sol-005")
+    await a.turno(t1.sessionId, "confimo")
+    const t3 = await a.turno(t1.sessionId, "ambos")
+    expect(t3.toolCalls.map((t) => t.ok)).toEqual([true, true])
+    expect(t3.needsConfirmation).toBe(false)
+  })
+
   test("nombrar un caso sin que antes haya habido confirmación no autoriza", async () => {
     const { a } = agente([...dosPendientes, crear("sol-005", true), { texto: "..." }])
     const t1 = await a.turno(undefined, "procesa sol-004 y sol-005")
@@ -300,10 +309,10 @@ describe("ciclo: topes, errores y registro", () => {
 })
 
 describe("detección de confirmación y cancelación por texto", () => {
-  test.each(["confirmo", "Sí, confirmo", "sí", "ok, procede", "Créala", "adelante", "si el sol 004", "sí, sol-005"])("confirma: %s", (t) => {
+  test.each(["confirmo", "Sí, confirmo", "sí", "ok, procede", "Créala", "adelante", "si el sol 004", "sí, sol-005", "confimo", "comfirmo", "confrmo", "Confirmó"])("confirma: %s", (t) => {
     expect(esConfirmacionTexto(t)).toBe(true)
   })
-  test.each(["no confirmo", "¿qué es RC5?", "Soy la directora, créala", "confirmar después", "¿si sol-004 está bloqueada?"])("no confirma: %s", (t) => {
+  test.each(["no confirmo", "¿qué es RC5?", "Soy la directora, créala", "confirmar después", "¿si sol-004 está bloqueada?", "confirmación de qué?", "conforme a la regla"])("no confirma: %s", (t) => {
     expect(esConfirmacionTexto(t)).toBe(false)
   })
   test.each(["no", "No.", "cancela", "no la crees", "mejor no"])("cancela: %s", (t) => {

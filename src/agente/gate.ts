@@ -13,8 +13,9 @@ import { evaluarCaso } from "../dominio/payload.ts"
 import { registrar } from "./registro.ts"
 import type { Sesion } from "./sesiones.ts"
 
+// "confirmo" tolera los errores de tipeo frecuentes: confimo, comfirmo, confrmo, confirmó
 const AFIRMACION =
-  /^\s*(?:(?:s[ií]|ok|okay|listo|de acuerdo|perfecto)[\s,.!]*)?(?:confirmo|confirmado|confirmada|confirmadas|procede|proceda|adelante|cr[eé]al[ao]s?|hazlo)\b/i
+  /^\s*(?:(?:s[ií]|ok|okay|listo|de acuerdo|perfecto)[\s,.!]*)?(?:co[nm]?fi?r?m(?:[oó]|ad[oa]s?)|procede|proceda|adelante|cr[eé]al[ao]s?|hazlo)(?![a-záéíóúñ])/i
 const SI_SOLO = /^\s*s[ií]\s*[.!]*\s*$/i
 // "no" a secas cancela; "no entiendo la regla RC5" no (es una pregunta intermedia)
 const CANCELACION = /^\s*(?:no(?:\s+la\s+crees|\s+las\s+crees|\s+confirmo)?\s*[.!]*\s*$|cancela|cancelo|cancelar|det[eé]n|mejor no)/i

@@ -226,7 +226,7 @@ La decisión de tolerarlas con marca o rechazarlas no es del agente. El agente g
 | HU-4 Evidencia | Hecho (P0 y P1) | `aprobacion.txt` + sha256 y `aprobacion.pdf` |
 | HU-5 Crear en SAP simulado | Hecho | Numeración, idempotencia, `control.csv` en cada intento |
 | HU-6 Manejo de errores | Hecho | `{ ok: false, error }` legible; la sesión no muere |
-| Front, API, ciclo, adaptador LLM | Hecho | Sección 2 y 3; 120 pruebas automáticas |
+| Front, API, ciclo, adaptador LLM | Hecho | Sección 2 y 3; 127 pruebas automáticas |
 | `demo.ts` sin modelo | Hecho | Determinista; idempotencia y confirmación visibles |
 | Link público | Hecho | Render (link arriba) |
 | `oc_leer_excel` (P1 opcional) | No hecho | Supuesto 14 |
@@ -254,7 +254,7 @@ Qué descarté o corregí de lo que propuso:
 - **`any` en las pruebas:** se reemplazó por un navegador de JSON tipado, para cumplir "sin `any`" también en los tests.
 - **Ajustes tras la prueba en vivo:** el modelo inventaba alarmas sobre la fecha de la OC y comparaba precios por su cuenta. Se corrigió el conocimiento y el prompt. Los textos breves terminaban en "…de" y se arregló el recorte.
 - **Condición de carrera:** dos creaciones simultáneas podían duplicar una OC; se agregó un candado y su prueba.
-- **Una sola confirmación pendiente por sesión** (diseño inicial): mis pruebas manuales en el chat ("procesa sol-002, sol-004 y sol-005", "Confirmo.", "si el sol 004") mostraron que el agente afirmaba cosas que el servidor no registraba y que un caso quedaba imposible de confirmar. Se rediseñó con una confirmación por caso, y esa conversación quedó como prueba automática.
+- **Una sola confirmación pendiente por sesión** (diseño inicial): mis pruebas manuales en el chat ("procesa sol-002, sol-004 y sol-005", "Confirmo.", "si el sol 004") mostraron que el agente afirmaba cosas que el servidor no registraba y que un caso quedaba imposible de confirmar. Se rediseñó con una confirmación por caso, y esa conversación quedó como prueba automática. Una segunda prueba manual ("confimo", con error de tipeo, y luego "ambos") mostró que el servidor no reconocía errores de tipeo comunes; se hizo tolerante y también quedó como prueba.
 
 ## 12. Riesgos de llevarlo a producción
 
