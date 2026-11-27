@@ -5,7 +5,7 @@ Verificar de forma sistemática un paquete contra los maestros y las reglas RC1�
 ## ADDED Requirements
 
 ### Requirement: Resultado de validación explícito
-La herramienta `oc_validar` SHALL recibir `{ caso, paquete? }` y devolver `{ ok: true, data }` con `apta`, `bloqueos[]`, `confirmaciones[]`, `derivados{}`, `retroactiva`, `reglas[]` y `oc_existente`. `apta` SHALL ser `true` si y solo si `bloqueos` está vacío. `reglas[]` SHALL contener exactamente una entrada por cada RC1–RC10, con `estado` en `pasa | bloquea | confirma | no_aplica` y un `detalle` legible. Cada bloqueo SHALL incluir `codigo`, `detalle` y `accion_sugerida`. Cada confirmación SHALL incluir `codigo`, `detalle` y los valores en conflicto cuando existan.
+La herramienta `oc_validar` SHALL recibir `{ caso, paquete? }` y devolver `{ ok: true, data }` con `apta`, `bloqueos[]`, `confirmaciones[]`, `derivados{}`, `retroactiva`, `reglas[]` y `oc_existente`. `apta` SHALL ser `true` si y solo si `bloqueos` está vacío. `reglas[]` SHALL contener exactamente una entrada por cada RC1–RC10, con `estado` en `pasa | bloquea | confirma | no_aplica` y un `detalle` legible. Cada bloqueo SHALL incluir `codigo`, `detalle` y `accion_sugerida`. Cada confirmación SHALL incluir `codigo`, `detalle` y los valores en conflicto cuando existan. Cada entrada de `derivados` SHALL ser `{ valor, origen, detalle }`.
 
 #### Scenario: Caso limpio
 - **WHEN** se valida `sol-001`
@@ -27,7 +27,7 @@ El proveedor SHALL buscarse en `proveedores.json` por NIT. Si la solicitud no tr
 
 #### Scenario: Proveedor por nombre
 - **WHEN** se valida `sol-006` (sin NIT)
-- **THEN** RC1 `pasa` con el proveedor `100234` y `derivados` incluye el NIT `900555111`
+- **THEN** RC1 `pasa` con el proveedor `100234` y `derivados.proveedor_nit.valor = "900555111"`
 
 ### Requirement: RC2 y RC3 autoridad del aprobador
 RC2 SHALL bloquear si no hay aprobación, si no contiene "Aprobado" o si el remitente no está listado como aprobador del `centro_costo`. Para RC3, el tope del remitente en ese centro SHALL ser 0 si no es aprobador del centro. RC3 SHALL bloquear si `valor_total` supera ese tope. Cuando RC3 bloquea, el resultado SHALL listar los aprobadores del centro cuyo tope alcanza `valor_total`. Si ninguno alcanza, la acción sugerida SHALL ser escalar fuera del centro, sin recomendar a nadie sin tope suficiente.
@@ -55,7 +55,7 @@ Si falta `indicador_iva`, SHALL derivarse del `indicador_iva_default` del provee
 
 #### Scenario: IVA y condiciones ausentes
 - **WHEN** se valida `sol-006`
-- **THEN** hay una confirmación RC6 con `C1` derivado, `derivados` incluye `indicador_iva = "C1"` y `condiciones_pago = "Z030"`, y RC7 no genera confirmación
+- **THEN** hay una confirmación RC6 con `C1` derivado, `derivados.indicador_iva.valor = "C1"` y `derivados.condiciones_pago.valor = "Z030"`, y RC7 no genera confirmación
 
 ### Requirement: RC8 OC retroactiva
 Si existe factura con fecha anterior a `fecha_solicitud`, `retroactiva` SHALL ser `true` y RC8 SHALL pedir confirmación.

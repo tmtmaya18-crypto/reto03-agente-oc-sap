@@ -16,7 +16,11 @@ El backend SHALL exponer `POST /api/chat` con cuerpo `{ sessionId?, message, con
 - **THEN** responde 400 con `{ ok: false, error }`
 
 ### Requirement: Historial, salud y reinicio
-El backend SHALL exponer `GET /api/sessions/:id`, que devuelve el historial completo (mensajes y tool calls) o 404 si no existe. SHALL exponer `GET /api/health`, que devuelve `{ ok: true, provider, model }` sin claves. SHALL exponer `POST /api/reset` con cuerpo opcional `{ modo: "demo" | "vacio" }` (por defecto `demo`), que reinicia el SAP simulado en ese modo. El servidor SHALL escuchar en el puerto de la variable `PORT`.
+El backend SHALL exponer `GET /api/sessions/:id`, que devuelve el historial completo (mensajes y tool calls) o 404 si no existe. SHALL exponer `GET /api/health`, que devuelve `{ ok: true, provider, model }` sin claves. SHALL exponer `POST /api/reset` con cuerpo opcional `{ modo: "demo" | "vacio" }` (por defecto `demo`), que reinicia el SAP simulado en ese modo. SHALL exponer `GET /api/sap`, que lista las OC del SAP simulado (para el contador del front), y `GET /api/evidencia/:caso/:archivo`, que sirve solo `aprobacion.pdf`, `aprobacion.txt` o `trazabilidad.json` de un caso con nombre válido (404 si no existe). El servidor SHALL escuchar en el puerto de la variable `PORT`.
+
+#### Scenario: Evidencia descargable sin exponer otros archivos
+- **WHEN** se pide `GET /api/evidencia/sol-001/aprobacion.pdf` tras crear sol-001, y luego `GET /api/evidencia/sap/ordenes.jsonl`
+- **THEN** la primera responde el PDF y la segunda 404
 
 #### Scenario: Health sin secretos
 - **WHEN** se consulta `GET /api/health`

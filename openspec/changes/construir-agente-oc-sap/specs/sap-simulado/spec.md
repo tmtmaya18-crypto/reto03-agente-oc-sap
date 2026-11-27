@@ -5,7 +5,7 @@ Crear la orden de compra en un SAP simulado sobre archivos, con numeración, ide
 ## ADDED Requirements
 
 ### Requirement: Interfaz SapAdapter
-El SAP simulado SHALL implementar la interfaz de PRD 7.4: `consultarProveedor(nit)`, `crearOrden(orden)` y `buscarOrdenPorReferencia(solicitud_id)`. SHALL persistir en `out/sap/ordenes.jsonl` (una línea por OC). Las herramientas SHALL depender solo de la interfaz, no de la implementación.
+El SAP simulado SHALL implementar la interfaz de PRD 7.4: `consultarProveedor(nit)`, `crearOrden(orden)` y `buscarOrdenPorReferencia(solicitud_id)`. SHALL persistir en `out/sap/ordenes.jsonl` (una línea por OC). Las herramientas SHALL operar a través de la interfaz: reciben el adaptador en `ctx.sap` y, si no viene, usan el SAP simulado como valor por defecto. Cambiar a un SAP real MUST NOT requerir cambios en las herramientas.
 
 #### Scenario: Consultar proveedor
 - **WHEN** se llama `consultarProveedor("901777888")`
