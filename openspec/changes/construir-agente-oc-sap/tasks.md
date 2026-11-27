@@ -6,10 +6,10 @@
 
 ## 2. Dominio: lectura del paquete
 
-- [ ] 2.1 Definir en `src/dominio/tipos.ts` los esquemas `zod` de solicitud, correo, aprobación, maestros, `Paquete` y `OrdenCompra`
-- [ ] 2.2 Implementar `src/dominio/maestros.ts` (carga de los 4 maestros y búsqueda de proveedor por NIT o nombre normalizado)
-- [ ] 2.3 Implementar `src/dominio/paquete.ts`: lectura del caso con protección de rutas, parseo de cotización y factura, `faltantes[]` y errores legibles
-- [ ] 2.4 Pruebas de lectura: sol-001, sol-005 (factura), sol-006 (opcionales), caso inexistente, traversal, adjunto faltante y JSON malformado (fixtures temporales)
+- [x] 2.1 Definir en `src/dominio/tipos.ts` los esquemas `zod` de solicitud, correo, aprobación, maestros, `Paquete` y `OrdenCompra`
+- [x] 2.2 Implementar `src/dominio/maestros.ts` (carga de los 4 maestros y búsqueda de proveedor por NIT o nombre normalizado)
+- [x] 2.3 Implementar `src/dominio/paquete.ts`: lectura del caso con protección de rutas, parseo de cotización y factura, `faltantes[]` y errores legibles
+- [x] 2.4 Pruebas de lectura: sol-001, sol-005 (factura), sol-006 (opcionales), caso inexistente, traversal, adjunto faltante y JSON malformado (fixtures temporales)
 
 ## 3. Dominio: controles RC1–RC10
 
