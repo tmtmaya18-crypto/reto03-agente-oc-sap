@@ -28,9 +28,9 @@
 
 ## 5. Herramientas
 
-- [ ] 5.1 Implementar `src/tools/oc.ts` con `leer_paquete`, `validar`, `construir_payload`, `generar_evidencia` y `crear`: capa delgada con `try/catch` que relee desde disco y nunca lanza
-- [ ] 5.2 `crear`: revalidación, condición de confirmación, comparación con el payload recibido, evidencia previa, `confirmado_por = "analista"` y fila de control en cada intento
-- [ ] 5.3 Pruebas de las herramientas: paquete alterado (sol-002), derivados manipulados (sol-006), monto alterado al crear (sol-004), crear sin confirmar y bloqueado
+- [x] 5.1 Implementar `src/tools/oc.ts` con `leer_paquete`, `validar`, `construir_payload`, `generar_evidencia` y `crear`: capa delgada con `try/catch` que relee desde disco y nunca lanza
+- [x] 5.2 `crear`: revalidación, condición de confirmación, comparación con el payload recibido, evidencia previa, `confirmado_por = "analista"` y fila de control en cada intento
+- [x] 5.3 Pruebas de las herramientas: paquete alterado (sol-002), derivados manipulados (sol-006), monto alterado al crear (sol-004), crear sin confirmar y bloqueado
 
 ## 6. Demo sin modelo
 
