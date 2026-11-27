@@ -68,5 +68,5 @@
 - [x] 11.1 Desplegar en Render (build, start, health check, variables de entorno, límite de gasto en la clave) y verificar el link público
 - [x] 11.2 Escribir `README.md`: un comando para levantar, variables, demo, API, link, advertencia sobre `out/` compartido
 - [x] 11.3 Escribir `SOLUCION.md` con las 12 secciones de PRD 9.1 (incluye el adaptador SAP real de 7.5, el análisis de OC retroactivas, el costo por caso medido, los supuestos, la justificación de cada dependencia, `oc_leer_excel` como decisión consciente y la declaración de uso de IA)
-- [ ] 11.4 Verificación final: `bun test`, `bun run typecheck`, `bun run demo.ts`; clonar el repo en una carpeta limpia y levantar con `bun install && bun run dev` en menos de 2 minutos; confirmar que el repo no contiene `node_modules/`, `out/` ni `.env`; link activo
+- [x] 11.4 Verificación final: `bun test`, `bun run typecheck`, `bun run demo.ts`; clonar el repo en una carpeta limpia y levantar con `bun install && bun run dev` en menos de 2 minutos; confirmar que el repo no contiene `node_modules/`, `out/` ni `.env`; link activo
 - [ ] 11.5 Recorrer la checklist de cobertura PRD + PDF punto por punto, luego `/opsx:verify` y archivar el change
