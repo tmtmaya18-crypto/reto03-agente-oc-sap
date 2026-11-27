@@ -21,14 +21,43 @@ const SI_SOLO =
   /^\s*s[ií](?:\s*[.!]*\s*$|[\s,]+(?:(?:el|la|los|las|a|para|con)\s+)?(?:sol[-\s_]?\d|todas|todos|ambas|ambos|las dos|los dos|las tres|los tres))/i
 // "no" a secas cancela; "no entiendo la regla RC5" no (es una pregunta intermedia)
 const CANCELACION = /^\s*(?:no(?:\s+la\s+crees|\s+las\s+crees|\s+confirmo)?\s*[.!]*\s*$|cancela|cancelo|cancelar|det[eé]n|mejor no)/i
-const TODAS = /\b(todas|todos|ambas|ambos|las tres|los tres|las dos|los dos)\b/i
+const TODAS = /\b(todas|todos|todo|ambas|ambos|las tres|los tres|las dos|los dos|las pendientes|los pendientes)\b/i
 
 // Respuesta corta a "¿cuál confirmas?": solo nombres de caso ("sol 005", "sol-004 y sol-005") o "ambas"/"todas"
 // (justo después de "¿cuál?", también números sueltos: "5", "4 y 5", "la 6")
 const SOLO_CASOS = /^\s*(?:(?:la|el|las|los|de|del)\s+)?(?:(?:sol[-\s_]?)?\d{1,3}\s*(?:,|y|e)?\s*)+[.!]?\s*$/i
 const SOLO_TODAS = /^\s*(?:todas|todos|ambas|ambos|las dos|los dos|las tres|los tres)\s*[.!]?\s*$/i
 
-export const esConfirmacionTexto = (texto: string) => AFIRMACION.test(texto) || SI_SOLO.test(texto)
+/** Distancia de edición con transposición (Damerau, versión OSA): "congimro" → "confirmo" = 2. */
+export function distancia(a: string, b: string): number {
+  const d: number[][] = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)))
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const costo = a[i - 1] === b[j - 1] ? 0 : 1
+      let v = Math.min(d[i - 1]![j]! + 1, d[i]![j - 1]! + 1, d[i - 1]![j - 1]! + costo)
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, d[i - 2]![j - 2]! + 1)
+      d[i]![j] = v
+    }
+  }
+  return d[a.length]![b.length]!
+}
+
+// Palabras cercanas a "confirmo" que NO son una confirmación
+const NO_CONFIRMAN = new Set(["confirmar", "confirmas", "confirmación", "confirmacion", "conforme", "conformes", "confirmamos"])
+
+/** La primera palabra (tras un "sí"/"ok" opcional) es "confirmo" con hasta 2 errores de tipeo. */
+function pareceConfirmo(texto: string): boolean {
+  if (texto.includes("?")) return false
+  const palabra = texto
+    .trim()
+    .toLowerCase()
+    .replace(/^(?:s[ií]|ok|okay|listo|de acuerdo|perfecto)[\s,.!]+/, "")
+    .split(/[\s,.!]+/)[0] ?? ""
+  if (palabra.length < 6 || !palabra.startsWith("c") || NO_CONFIRMAN.has(palabra)) return false
+  return ["confirmo", "confirmado", "confirmada", "confirmadas"].some((p) => distancia(palabra, p) <= 2)
+}
+
+export const esConfirmacionTexto = (texto: string) => AFIRMACION.test(texto) || SI_SOLO.test(texto) || pareceConfirmo(texto)
 export const esCancelacionTexto = (texto: string) => CANCELACION.test(texto)
 
 /** "sol-4", "sol 004", "SOL-004" → "sol-004". Con `numerosSueltos`, también "5" → "sol-005". */
