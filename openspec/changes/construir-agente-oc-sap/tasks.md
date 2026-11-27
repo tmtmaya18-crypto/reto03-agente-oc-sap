@@ -39,8 +39,8 @@
 
 ## 7. Prompt y conocimiento
 
-- [ ] 7.1 Escribir `src/knowledge/ordenes-compra.md` (proceso, reglas RC1–RC10 explicadas, glosario, qué pedir al solicitante por cada bloqueo)
-- [ ] 7.2 Escribir `agent/prompt.md`: rol, CA2 (solo valores de herramientas), orden de las herramientas, presentar la tabla de reglas tal cual, payload en tabla, cerrar con una pregunta si hay confirmaciones, no aceptar autorizaciones anticipadas, informar si la OC ya existe
+- [x] 7.1 Escribir `src/knowledge/ordenes-compra.md` (proceso, reglas RC1–RC10 explicadas, glosario, qué pedir al solicitante por cada bloqueo)
+- [x] 7.2 Escribir `agent/prompt.md`: rol, CA2 (solo valores de herramientas), orden de las herramientas, presentar la tabla de reglas tal cual, payload en tabla, cerrar con una pregunta si hay confirmaciones, no aceptar autorizaciones anticipadas, informar si la OC ya existe
 
 ## 8. Adaptador LLM y ciclo del agente
 
