@@ -44,11 +44,11 @@
 
 ## 8. Adaptador LLM y ciclo del agente
 
-- [ ] 8.1 Definir los tipos neutrales en `src/llm/adapter.ts` e implementar `src/llm/anthropic.ts` (traducción de mensajes, JSON Schema de las herramientas, `cache_control`, timeout y uso de tokens con caché)
-- [ ] 8.2 Implementar `src/agente/sesiones.ts` (historial, pendiente, confirmación humana, tokens) y `src/agente/registro.ts` (`out/log.jsonl`)
-- [ ] 8.3 Implementar `src/agente/gate.ts` (detección de confirmación, cancelación, bloqueo CA3 con fila en control)
-- [ ] 8.4 Implementar `src/agente/ciclo.ts`: bucle con `MAX_ITERACIONES`, validación de argumentos, cierre al tope, topes de tokens de sesión y global, errores sin matar la sesión
-- [ ] 8.5 Pruebas del ciclo con un adaptador falso: presión social, confirmación válida, pregunta intermedia, cancelación, cambio de caso, tope de iteraciones, tope de tokens y error del proveedor
+- [x] 8.1 Definir los tipos neutrales en `src/llm/adapter.ts` e implementar `src/llm/anthropic.ts` (traducción de mensajes, JSON Schema de las herramientas, `cache_control`, timeout y uso de tokens con caché)
+- [x] 8.2 Implementar `src/agente/sesiones.ts` (historial, pendiente, confirmación humana, tokens) y `src/agente/registro.ts` (`out/log.jsonl`)
+- [x] 8.3 Implementar `src/agente/gate.ts` (detección de confirmación, cancelación, bloqueo CA3 con fila en control)
+- [x] 8.4 Implementar `src/agente/ciclo.ts`: bucle con `MAX_ITERACIONES`, validación de argumentos, cierre al tope, topes de tokens de sesión y global, errores sin matar la sesión
+- [x] 8.5 Pruebas del ciclo con un adaptador falso: presión social, confirmación válida, pregunta intermedia, cancelación, cambio de caso, tope de iteraciones, tope de tokens y error del proveedor
 
 ## 9. Servidor y front
 
