@@ -13,10 +13,10 @@
 
 ## 3. Dominio: controles RC1–RC10
 
-- [ ] 3.1 Implementar `src/dominio/controles.ts` con estado por regla, bloqueos con acción sugerida, confirmaciones con valores, derivados y `retroactiva`
-- [ ] 3.2 RC3 con tope 0 para quien no es aprobador del centro y cálculo de `aprobadores_suficientes`; recomendación de escalar si la lista está vacía
-- [ ] 3.3 Derivados: IVA (RC6), condiciones de pago (RC7), NIT por nombre, descripción a 40 caracteres sin partir palabras y unidad de medida
-- [ ] 3.4 Pruebas de los 6 casos con el resultado esperado de cada regla (incluye RC9 el mismo día en sol-004)
+- [x] 3.1 Implementar `src/dominio/controles.ts` con estado por regla, bloqueos con acción sugerida, confirmaciones con valores, derivados y `retroactiva`
+- [x] 3.2 RC3 con tope 0 para quien no es aprobador del centro y cálculo de `aprobadores_suficientes`; recomendación de escalar si la lista está vacía
+- [x] 3.3 Derivados: IVA (RC6), condiciones de pago (RC7), NIT por nombre, descripción a 40 caracteres sin partir palabras y unidad de medida
+- [x] 3.4 Pruebas de los 6 casos con el resultado esperado de cada regla (incluye RC9 el mismo día en sol-004)
 
 ## 4. SAP simulado, control y evidencia
 
