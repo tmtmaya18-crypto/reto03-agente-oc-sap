@@ -46,6 +46,7 @@ Una OC es retroactiva cuando la factura llegó antes de la solicitud: la compra 
 - **Indicadores de IVA**: `C0` excluido, `C1` IVA 19 %, `C2` IVA 5 %.
 - **Condiciones de pago**: `Z000` inmediato, `Z015` 15 días, `Z030` 30 días, `Z060` 60 días.
 - **Evidencia**: el correo de aprobación como `aprobacion.txt` y `aprobacion.pdf`, con un hash sha256 que se guarda en la OC.
+- **Fecha de la OC**: es la fecha en que se crea en SAP (hoy). Es normal que sea posterior a la solicitud y a la aprobación; no es una inconsistencia.
 - **Numeración**: secuencial desde `4500000001`. Crear dos veces la misma solicitud devuelve la OC existente (idempotencia).
 
 ## Qué decir cuando algo falla

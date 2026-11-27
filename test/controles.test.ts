@@ -158,6 +158,9 @@ describe("derivados de la posición", () => {
       "Mobiliario para nueva sede: 40 puestos",
     )
     expect(recortarDescripcion("x".repeat(50))).toHaveLength(40)
+    // No termina en conectores sueltos
+    expect(recortarDescripcion("Bolsa de 100 horas de arquitectura de nube para migración")).toBe("Bolsa de 100 horas de arquitectura")
+    expect(recortarDescripcion("Diademas con micrófono para la mesa de soporte")).toBe("Diademas con micrófono para la mesa")
   })
 
   test("unidad: licencias de 12 meses son UN, horas son H", () => {

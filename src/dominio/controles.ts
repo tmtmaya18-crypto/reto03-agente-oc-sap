@@ -42,8 +42,12 @@ export function recortarDescripcion(texto: string, max = LARGO_DESCRIPCION): str
     if (candidato.length > max) break
     salida = candidato
   }
-  return (salida || limpio.slice(0, max)).replace(/[\s,;:.-]+$/, "")
+  let corta = (salida || limpio.slice(0, max)).replace(/[\s,;:.-]+$/, "")
+  // Un texto breve que termina en "de" o "para la" se lee cortado: se quitan esos conectores finales
+  while (CONECTORES.test(corta) && corta.includes(" ")) corta = corta.replace(CONECTORES, "").replace(/[\s,;:.-]+$/, "")
+  return corta
 }
+const CONECTORES = /\s+(de|del|la|las|el|los|para|con|y|e|o|u|a|en|por|sin)$/i
 
 /** H si el ítem se cotiza por hora, MES si es un servicio mensual, UN en otro caso. */
 export function derivarUnidad(texto: string): Unidad {
