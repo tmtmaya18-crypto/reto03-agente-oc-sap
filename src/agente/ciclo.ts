@@ -91,6 +91,10 @@ export class Agente {
     this.sistema = cargarSistema(config.directory)
   }
 
+  get configurado(): boolean {
+    return this.config.proveedor !== null
+  }
+
   get tokensGlobales(): number {
     return totalTokens(this.usoGlobal)
   }

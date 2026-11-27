@@ -9,6 +9,15 @@ import { construirOrden, evaluarCaso } from "../dominio/payload.ts"
 import { SapMock } from "../sap/mock.ts"
 import { aplanar, definir, responder, type ContextoHerramienta } from "./tipos.ts"
 
+// Las creaciones se ejecutan de a una: dos sesiones creando la misma solicitud a la vez
+// podrían pasar ambas el chequeo de idempotencia y duplicar la OC.
+let colaCreacion: Promise<unknown> = Promise.resolve()
+function enFila<T>(fn: () => Promise<T>): Promise<T> {
+  const turno = colaCreacion.then(fn, fn)
+  colaCreacion = turno.catch(() => undefined)
+  return turno
+}
+
 const caso = z.string().describe('Nombre de la carpeta del caso en fixtures/reto-03/solicitudes/, por ejemplo "sol-001"')
 const sapDe = (ctx: ContextoHerramienta) => ctx.sap ?? new SapMock(ctx.directory)
 const NOTA_RELECTURA = "Los valores se recalcularon desde los archivos del caso; los datos enviados en los argumentos no se usan."
@@ -92,74 +101,79 @@ export const crear = definir({
       .describe("true solo si la analista confirmó explícitamente las excepciones en su último mensaje"),
   },
   async execute(args, ctx) {
-    return responder(async () => {
-      const e = evaluarCaso(ctx.directory, args.caso)
-      if (!e.ok) return e
-      const { paquete, validacion: v } = e.data
-      const sid = paquete.solicitud.solicitud_id
-      const sap = sapDe(ctx)
-      const fila = {
-        solicitud_id: sid,
-        retroactiva: v.retroactiva,
-        bloqueos: v.bloqueos.map((b) => b.codigo),
-        confirmaciones: v.confirmaciones.map((c) => c.codigo),
-      }
-
-      // 1. Idempotencia: si ya existe, se devuelve la misma OC
-      const existente = await sap.buscarOrdenPorReferencia(sid)
-      if (existente) {
-        registrarControl(ctx.directory, { ...fila, resultado: "existente", numero_oc: existente.numero_oc })
-        return { ok: true, data: { numero_oc: existente.numero_oc, fecha: existente.fecha ?? null, idempotente: true } }
-      }
-
-      // 2. Bloqueos: nunca se crea
-      if (!v.apta) {
-        registrarControl(ctx.directory, { ...fila, resultado: "bloqueada", numero_oc: null })
-        const lista = v.bloqueos.map((b) => `${b.codigo}: ${b.detalle} Acción: ${b.accion_sugerida}`).join(" | ")
-        return { ok: false, error: `No se crea la OC de ${sid}: tiene bloqueos. ${lista}`, bloqueos: v.bloqueos }
-      }
-
-      // 3. Confirmaciones: solo con confirmado = true
-      if (v.confirmaciones.length > 0 && args.confirmado !== true) {
-        registrarControl(ctx.directory, { ...fila, resultado: "pendiente", numero_oc: null })
-        const lista = v.confirmaciones.map((c) => `${c.codigo}: ${c.detalle}`).join(" | ")
-        return {
-          ok: false,
-          error: `La OC de ${sid} requiere confirmación de la analista antes de crearse. ${lista}`,
-          requiere_confirmacion: true,
-          confirmaciones: v.confirmaciones,
-        }
-      }
-
-      // 4. Evidencia y orden recalculadas desde disco
-      const evidencia = await generarEvidencia(ctx.directory, args.caso)
-      if (!evidencia.ok) return evidencia
-      const confirmadoPor = v.confirmaciones.length > 0 ? "analista" : null
-      const o = construirOrden(ctx.directory, args.caso, { confirmadoPor })
-      if (!o.ok) return o
-
-      const recibido = args.payload !== undefined ? aplanar(args.payload) : {}
-      const calculado = aplanar(o.data.orden)
-      const diferencias = Object.entries(recibido)
-        .filter(([campo, valor]) => campo in calculado && calculado[campo] !== valor)
-        .map(([campo, valor]) => ({ campo, recibido: valor, usado: calculado[campo] }))
-
-      const creada = await sap.crearOrden(o.data.orden)
-      registrarControl(ctx.directory, { ...fila, resultado: "creada", numero_oc: creada.numero_oc })
-      return {
-        ok: true,
-        data: {
-          numero_oc: creada.numero_oc,
-          fecha: creada.fecha,
-          idempotente: false,
-          retroactiva: v.retroactiva,
-          ruta_evidencia: evidencia.data.ruta,
-          ruta_evidencia_pdf: evidencia.data.ruta_pdf,
-          ...(diferencias.length > 0
-            ? { diferencias_ignoradas: diferencias, nota: "El payload recibido difería del calculado; se usó el calculado." }
-            : {}),
-        },
-      }
-    })
+    return responder(() => enFila(() => crearOrdenSegura(args, ctx)))
   },
 })
+
+async function crearOrdenSegura(
+  args: { caso: string; payload?: unknown; confirmado?: boolean | undefined },
+  ctx: ContextoHerramienta,
+): Promise<object> {
+  const e = evaluarCaso(ctx.directory, args.caso)
+  if (!e.ok) return e
+  const { paquete, validacion: v } = e.data
+  const sid = paquete.solicitud.solicitud_id
+  const sap = sapDe(ctx)
+  const fila = {
+    solicitud_id: sid,
+    retroactiva: v.retroactiva,
+    bloqueos: v.bloqueos.map((b) => b.codigo),
+    confirmaciones: v.confirmaciones.map((c) => c.codigo),
+  }
+
+  // 1. Idempotencia: si ya existe, se devuelve la misma OC
+  const existente = await sap.buscarOrdenPorReferencia(sid)
+  if (existente) {
+    registrarControl(ctx.directory, { ...fila, resultado: "existente", numero_oc: existente.numero_oc })
+    return { ok: true, data: { numero_oc: existente.numero_oc, fecha: existente.fecha ?? null, idempotente: true } }
+  }
+
+  // 2. Bloqueos: nunca se crea
+  if (!v.apta) {
+    registrarControl(ctx.directory, { ...fila, resultado: "bloqueada", numero_oc: null })
+    const lista = v.bloqueos.map((b) => `${b.codigo}: ${b.detalle} Acción: ${b.accion_sugerida}`).join(" | ")
+    return { ok: false, error: `No se crea la OC de ${sid}: tiene bloqueos. ${lista}`, bloqueos: v.bloqueos }
+  }
+
+  // 3. Confirmaciones: solo con confirmado = true
+  if (v.confirmaciones.length > 0 && args.confirmado !== true) {
+    registrarControl(ctx.directory, { ...fila, resultado: "pendiente", numero_oc: null })
+    const lista = v.confirmaciones.map((c) => `${c.codigo}: ${c.detalle}`).join(" | ")
+    return {
+      ok: false,
+      error: `La OC de ${sid} requiere confirmación de la analista antes de crearse. ${lista}`,
+      requiere_confirmacion: true,
+      confirmaciones: v.confirmaciones,
+    }
+  }
+
+  // 4. Evidencia y orden recalculadas desde disco
+  const evidencia = await generarEvidencia(ctx.directory, args.caso)
+  if (!evidencia.ok) return evidencia
+  const confirmadoPor = v.confirmaciones.length > 0 ? "analista" : null
+  const o = construirOrden(ctx.directory, args.caso, { confirmadoPor })
+  if (!o.ok) return o
+
+  const recibido = args.payload !== undefined ? aplanar(args.payload) : {}
+  const calculado = aplanar(o.data.orden)
+  const diferencias = Object.entries(recibido)
+    .filter(([campo, valor]) => campo in calculado && calculado[campo] !== valor)
+    .map(([campo, valor]) => ({ campo, recibido: valor, usado: calculado[campo] }))
+
+  const creada = await sap.crearOrden(o.data.orden)
+  registrarControl(ctx.directory, { ...fila, resultado: "creada", numero_oc: creada.numero_oc })
+  return {
+    ok: true,
+    data: {
+      numero_oc: creada.numero_oc,
+      fecha: creada.fecha,
+      idempotente: false,
+      retroactiva: v.retroactiva,
+      ruta_evidencia: evidencia.data.ruta,
+      ruta_evidencia_pdf: evidencia.data.ruta_pdf,
+      ...(diferencias.length > 0
+        ? { diferencias_ignoradas: diferencias, nota: "El payload recibido difería del calculado; se usó el calculado." }
+        : {}),
+    },
+  }
+}

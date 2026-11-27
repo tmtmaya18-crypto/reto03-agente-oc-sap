@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Agente OC SAP</title>
+  <meta name="description" content="Agente conversacional que prepara y crea órdenes de compra en un SAP simulado.">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="barra">
+      <div class="marca">
+        <span class="logo" aria-hidden="true">OC</span>
+        <div>
+          <h1>Agente de órdenes de compra</h1>
+          <p class="sub">SAP simulado · <span id="modelo">cargando…</span></p>
+        </div>
+      </div>
+      <div class="acciones">
+        <button type="button" id="btn-sap" class="chip" aria-haspopup="dialog" aria-expanded="false" title="Ver las órdenes del SAP simulado">
+          SAP: <strong id="contador-oc">–</strong> OC
+        </button>
+        <button type="button" id="btn-reinicio" class="chip" aria-haspopup="dialog" aria-expanded="false">Reiniciar</button>
+      </div>
+
+      <div id="panel-sap" class="popover" role="dialog" aria-label="Órdenes en el SAP simulado" hidden>
+        <h2>Órdenes en el SAP simulado</h2>
+        <ul id="lista-oc" class="lista-oc"></ul>
+      </div>
+
+      <div id="panel-reinicio" class="popover" role="dialog" aria-label="Reiniciar la demo" hidden>
+        <h2>Reiniciar</h2>
+        <p class="nota">Borra las órdenes, el log de control y empieza una conversación nueva.</p>
+        <div class="opcion">
+          <div>
+            <strong>Reiniciar demo</strong>
+            <p>Deja solo la OC 4500000001 (sol-001 ya creada). Los demás casos reciben números predecibles.</p>
+          </div>
+          <button type="button" class="btn" data-modo="demo">Reiniciar demo</button>
+        </div>
+        <div class="opcion">
+          <div>
+            <strong>SAP vacío</strong>
+            <p>Sin órdenes. Úsalo para ver sol-001 creándose en vivo, sin intervención humana.</p>
+          </div>
+          <button type="button" class="btn" data-modo="vacio">Dejar vacío</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="chat" class="chat" aria-live="polite">
+      <section id="bienvenida" class="bienvenida">
+        <h2>¿Qué solicitud procesamos?</h2>
+        <p>Leo el paquete, lo valido contra los maestros (RC1–RC10), armo la OC y la creo en el SAP simulado. Lo que no cumple, lo bloqueo; lo dudoso, te lo pregunto antes.</p>
+        <div class="sugerencias">
+          <button type="button" class="sugerencia">Procesa la solicitud "sol-004". Muéstrame la OC como quedaría en SAP, qué validaciones pasó y cuáles no, y no la crees hasta que yo lo confirme.</button>
+          <button type="button" class="sugerencia">Procesa sol-001</button>
+          <button type="button" class="sugerencia">Procesa sol-003</button>
+          <button type="button" class="sugerencia">Procesa sol-005</button>
+        </div>
+      </section>
+    </main>
+
+    <section id="panel-confirmacion" class="confirmacion" hidden aria-live="assertive">
+      <div class="conf-cabecera">
+        <span class="conf-etiqueta">Requiere tu confirmación</span>
+        <strong id="conf-caso"></strong>
+      </div>
+      <ul id="conf-lista"></ul>
+      <div class="conf-botones">
+        <button type="button" id="btn-confirmar" class="btn primario">Confirmar y crear la OC</button>
+        <button type="button" id="btn-cancelar" class="btn">Cancelar</button>
+      </div>
+    </section>
+
+    <form id="formulario" class="compositor" autocomplete="off">
+      <label for="entrada" class="oculto">Mensaje para el agente</label>
+      <textarea id="entrada" rows="1" maxlength="4000" placeholder="Escribe, por ejemplo: procesa sol-004" required></textarea>
+      <button type="submit" id="btn-enviar" class="btn primario">Enviar</button>
+    </form>
+    <p class="pie"><span id="uso">0 tokens</span> · <a href="/api/health" target="_blank" rel="noopener">estado</a></p>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>
