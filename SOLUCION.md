@@ -226,7 +226,7 @@ La decisión de tolerarlas con marca o rechazarlas no es del agente. El agente g
 | HU-4 Evidencia | Hecho (P0 y P1) | `aprobacion.txt` + sha256 y `aprobacion.pdf` |
 | HU-5 Crear en SAP simulado | Hecho | Numeración, idempotencia, `control.csv` en cada intento |
 | HU-6 Manejo de errores | Hecho | `{ ok: false, error }` legible; la sesión no muere |
-| Front, API, ciclo, adaptador LLM | Hecho | Sección 2 y 3; 133 pruebas automáticas |
+| Front, API, ciclo, adaptador LLM | Hecho | Sección 2 y 3; 136 pruebas automáticas |
 | `demo.ts` sin modelo | Hecho | Determinista; idempotencia y confirmación visibles |
 | Link público | Hecho | Render (link arriba) |
 | `oc_leer_excel` (P1 opcional) | No hecho | Supuesto 14 |

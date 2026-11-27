@@ -161,7 +161,7 @@ describe("varias confirmaciones abiertas a la vez", () => {
     expect(ordenes()).toHaveLength(0)
     const nota = modelo.llamadas[2]?.mensajes.at(-1)?.bloques[0]
     expect(nota).toMatchObject({ tipo: "texto" })
-    expect(JSON.stringify(nota)).toContain("varias confirmaciones pendientes")
+    expect(JSON.stringify(nota)).toContain("varias confirmaciones de excepciones pendientes")
   })
 
   test("la conversación de la prueba manual: confirmar sol-005 y luego 'si el sol 004'", async () => {
@@ -213,6 +213,30 @@ describe("varias confirmaciones abiertas a la vez", () => {
     expect(ordenes()).toHaveLength(0)
     const t2 = await a.turno(t1.sessionId, "si las dos")
     expect(t2.toolCalls.map((t) => t.ok)).toEqual([true, true])
+  })
+
+  test("la prueba manual 4: tras un 'si' ambiguo, responder '5' elige sol-005", async () => {
+    const { a } = agente([...dosPendientes, { texto: "¿Cuál?" }, crear("sol-005", true), { texto: "Creada." }])
+    const t1 = await a.turno(undefined, "procesa sol-004 y sol-005")
+    await a.turno(t1.sessionId, "si")
+    const t3 = await a.turno(t1.sessionId, "5")
+    expect(t3.toolCalls[0]?.ok).toBe(true)
+    expect(t3.pendientes.map((x) => x.caso)).toEqual(["sol-004"])
+  })
+
+  test("con pendientes abiertas, un caso sin excepciones se crea sin confirmación", async () => {
+    const { a } = agente([...dosPendientes, crear("sol-001"), { texto: "Creada sol-001." }])
+    const t1 = await a.turno(undefined, "procesa sol-004 y sol-005")
+    const t2 = await a.turno(t1.sessionId, "si")
+    expect(t2.toolCalls[0]?.ok).toBe(true)
+    expect(ordenes().map((o) => o.orden.referencia.solicitud_id)).toEqual(["SOL-2026-001"])
+  })
+
+  test("un número suelto sin pregunta previa no confirma nada", async () => {
+    const { a } = agente([...dosPendientes, crear("sol-005", true), { texto: "..." }])
+    const t1 = await a.turno(undefined, "procesa sol-004 y sol-005")
+    const t2 = await a.turno(t1.sessionId, "5")
+    expect(t2.toolCalls[0]?.ok).toBe(false)
   })
 
   test("nombrar un caso sin que antes haya habido confirmación no autoriza", async () => {

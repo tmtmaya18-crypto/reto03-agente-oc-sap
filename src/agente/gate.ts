@@ -24,15 +24,17 @@ const CANCELACION = /^\s*(?:no(?:\s+la\s+crees|\s+las\s+crees|\s+confirmo)?\s*[.
 const TODAS = /\b(todas|todos|ambas|ambos|las tres|los tres|las dos|los dos)\b/i
 
 // Respuesta corta a "¿cuál confirmas?": solo nombres de caso ("sol 005", "sol-004 y sol-005") o "ambas"/"todas"
-const SOLO_CASOS = /^\s*(?:(?:la|el|las|los|de|del)\s+)?(?:sol[-\s_]?\d{1,3}\s*(?:,|y|e)?\s*)+[.!]?\s*$/i
+// (justo después de "¿cuál?", también números sueltos: "5", "4 y 5", "la 6")
+const SOLO_CASOS = /^\s*(?:(?:la|el|las|los|de|del)\s+)?(?:(?:sol[-\s_]?)?\d{1,3}\s*(?:,|y|e)?\s*)+[.!]?\s*$/i
 const SOLO_TODAS = /^\s*(?:todas|todos|ambas|ambos|las dos|los dos|las tres|los tres)\s*[.!]?\s*$/i
 
 export const esConfirmacionTexto = (texto: string) => AFIRMACION.test(texto) || SI_SOLO.test(texto)
 export const esCancelacionTexto = (texto: string) => CANCELACION.test(texto)
 
-/** "sol-4", "sol 004", "SOL-004" → "sol-004". */
-export function casosMencionados(texto: string): string[] {
-  const casos = [...texto.matchAll(/\bsol[-\s_]?0*(\d{1,3})\b/gi)].map((m) => `sol-${(m[1] ?? "").padStart(3, "0")}`)
+/** "sol-4", "sol 004", "SOL-004" → "sol-004". Con `numerosSueltos`, también "5" → "sol-005". */
+export function casosMencionados(texto: string, numerosSueltos = false): string[] {
+  const patron = numerosSueltos ? /\b(?:sol[-\s_]?)?0*(\d{1,3})\b/gi : /\bsol[-\s_]?0*(\d{1,3})\b/gi
+  const casos = [...texto.matchAll(patron)].map((m) => `sol-${(m[1] ?? "").padStart(3, "0")}`)
   return [...new Set(casos)]
 }
 
@@ -43,9 +45,9 @@ export type Interpretacion =
   | { tipo: "otro" }
 
 /** Elige a qué casos pendientes se refiere el mensaje: los nombrados, todos, o el único que hay. */
-function elegir(texto: string, pendientes: string[], casoBoton?: string): string[] | null {
+function elegir(texto: string, pendientes: string[], casoBoton?: string, numerosSueltos = false): string[] | null {
   if (casoBoton) return pendientes.includes(casoBoton) ? [casoBoton] : []
-  const nombrados = casosMencionados(texto).filter((c) => pendientes.includes(c))
+  const nombrados = casosMencionados(texto, numerosSueltos).filter((c) => pendientes.includes(c))
   if (nombrados.length > 0) return nombrados
   if (TODAS.test(texto)) return pendientes
   if (pendientes.length === 1) return pendientes
@@ -65,7 +67,7 @@ export function interpretarMensaje(sesion: Sesion, texto: string, boton?: "si" |
   const cancela = boton === "no" || (boton === undefined && esCancelacionTexto(texto))
 
   if (confirma) {
-    const casos = elegir(texto, pendientes, casoBoton)
+    const casos = elegir(texto, pendientes, casoBoton, respondeCual)
     if (casos === null) {
       sesion.esperandoEleccion = true
       return { tipo: "ambigua", pendientes }
@@ -86,11 +88,11 @@ export function interpretarMensaje(sesion: Sesion, texto: string, boton?: "si" |
 export function notaServidor(i: Interpretacion): string {
   switch (i.tipo) {
     case "confirma":
-      return `\n\n[Servidor: la analista confirmó las excepciones de: ${i.casos.join(", ")}. Crea solo esas OC.]`
+      return `\n\n[Servidor: la analista confirmó las excepciones de: ${i.casos.join(", ")}. Solo esos casos pueden crearse con confirmado=true en este turno. Los casos sin excepciones no necesitan confirmación.]`
     case "cancela":
       return `\n\n[Servidor: la analista canceló: ${i.casos.join(", ")}. No crees esas OC.]`
     case "ambigua":
-      return `\n\n[Servidor: hay varias confirmaciones pendientes (${i.pendientes.join(", ")}) y el mensaje no dice cuál. No crees ninguna: pregunta cuál confirma, o si confirma todas.]`
+      return `\n\n[Servidor: hay varias confirmaciones de excepciones pendientes (${i.pendientes.join(", ")}) y el mensaje no dice cuál. No uses confirmado=true en ninguna: pregunta cuál confirma, o si confirma todas. Si la analista pidió crear un caso sin excepciones, ese sí puedes crearlo.]`
     case "otro":
       return ""
   }
