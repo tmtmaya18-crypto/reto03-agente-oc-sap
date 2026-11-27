@@ -5,7 +5,7 @@ Darle a la analista una interfaz de chat accesible desde un link público. Muest
 ## ADDED Requirements
 
 ### Requirement: API de chat
-El backend SHALL exponer `POST /api/chat` con cuerpo `{ sessionId?, message, confirmar? }`. SHALL responder `{ sessionId, reply, toolCalls[], needsConfirmation, confirmacion, uso }`. `toolCalls[]` contiene, por llamada del turno, `{ nombre, args, resumen, ok }`. `confirmacion` es `{ caso, confirmaciones[] }` o `null`. `uso` reporta los tokens acumulados de la sesión y el tope. Si no se envía `sessionId`, SHALL crear una sesión nueva. `confirmar` SHALL ser `"si"` o `"no"` cuando el mensaje viene de los botones. El cuerpo SHALL validarse y un cuerpo inválido SHALL responder 400 con un error legible.
+El backend SHALL exponer `POST /api/chat` con cuerpo `{ sessionId?, message, confirmar?, caso? }`. SHALL responder `{ sessionId, reply, toolCalls[], needsConfirmation, pendientes[], uso }`. `toolCalls[]` contiene, por llamada del turno, `{ nombre, args, resumen, ok }`. `pendientes[]` contiene una entrada `{ caso, solicitud_id, confirmaciones[] }` por cada caso con confirmación abierta. `uso` reporta los tokens acumulados de la sesión y el tope. Si no se envía `sessionId`, SHALL crear una sesión nueva. `confirmar` SHALL ser `"si"` o `"no"` y `caso` el caso del botón cuando el mensaje viene de los botones. El cuerpo SHALL validarse y un cuerpo inválido SHALL responder 400 con un error legible.
 
 #### Scenario: Primer mensaje
 - **WHEN** se envía `POST /api/chat` con `{ message: "Procesa sol-001" }`
@@ -30,7 +30,7 @@ El backend SHALL servir en `/` un front de chat con historial, campo de entrada 
 - **THEN** el chat muestra las llamadas `oc_leer_paquete`, `oc_validar` y `oc_construir_payload` con sus argumentos y resúmenes
 
 ### Requirement: Confirmación resaltada
-Cuando `needsConfirmation = true`, el front SHALL mostrar un panel destacado con el caso, las confirmaciones pendientes y los botones "Confirmar" y "Cancelar", que envían `confirmar = "si"` o `"no"`. La usuaria SHALL poder confirmar también por texto. El panel SHALL seguir visible mientras la confirmación esté pendiente, incluso si la usuaria hace preguntas intermedias.
+Cuando `needsConfirmation = true`, el front SHALL mostrar un panel destacado con un bloque por cada caso pendiente: el caso, sus confirmaciones y los botones "Confirmar" y "Cancelar" de ese caso, que envían `confirmar = "si"` o `"no"` con su `caso`. La usuaria SHALL poder confirmar también por texto. Cada bloque SHALL seguir visible mientras su confirmación esté pendiente, incluso si la usuaria hace preguntas intermedias o trabaja otros casos.
 
 #### Scenario: Confirmar con botón
 - **WHEN** el panel muestra RC5 de `sol-004` y la usuaria pulsa "Confirmar"

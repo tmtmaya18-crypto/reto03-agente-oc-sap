@@ -55,6 +55,7 @@
 - [x] 9.1 Implementar `src/server.ts` con `Bun.serve`: `/api/chat`, `/api/sessions/:id`, `/api/health`, `/api/reset` con `modo` (`demo` | `vacio`), estáticos de `web/`, `PORT` y siembra inicial de sol-001
 - [x] 9.2 Construir `web/` (HTML/CSS/JS): historial, "pensando", tool calls plegables, panel de confirmación con botones, errores legibles, contador de OC en el SAP y las dos opciones de reinicio ("Reiniciar demo" y "SAP vacío")
 - [x] 9.3 Pruebas de la API (cuerpo inválido 400, health sin clave, reset `demo` deja solo 4500000001, reset `vacio` deja el SAP sin OC y luego sol-001 recibe 4500000001)
+- [x] 9.5 Confirmaciones por caso (varias abiertas a la vez), botones por caso en el panel y elección tras un "confirmo" ambiguo; prueba con la conversación de la prueba manual
 - [x] 9.4 Probar en local con el modelo real: el prompt de ejemplo del PRD con sol-004, sol-001 ya existente, sol-003 escalar, presión social, pregunta intermedia; registrar tokens por caso
 
 ## 10. Módulo reutilizable

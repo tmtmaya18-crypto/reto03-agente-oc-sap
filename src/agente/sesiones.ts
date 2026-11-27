@@ -22,10 +22,12 @@ export type Sesion = {
   creada: string
   mensajes: Mensaje[]
   historial: EntradaHistorial[]
-  /** Confirmación que el agente pidió y sigue abierta (CA3). */
-  pendiente: Pendiente | null
-  /** Solo durante el turno en que la analista confirmó: habilita oc_crear con confirmado=true para ese caso. */
-  confirmacionHumana: { caso: string } | null
+  /** Confirmaciones que el agente pidió y siguen abiertas, una por caso (CA3). */
+  pendientes: Map<string, Pendiente>
+  /** Casos que la analista confirmó en ESTE turno: habilitan oc_crear con confirmado=true. */
+  autorizados: Set<string>
+  /** El mensaje anterior confirmó sin decir cuál caso: la respuesta "sol-005" o "ambas" completa esa confirmación. */
+  esperandoEleccion: boolean
   uso: Uso
 }
 
@@ -51,8 +53,9 @@ export class AlmacenSesiones {
       creada: new Date().toISOString(),
       mensajes: [],
       historial: [],
-      pendiente: null,
-      confirmacionHumana: null,
+      pendientes: new Map(),
+      autorizados: new Set(),
+      esperandoEleccion: false,
       uso: usoVacio(),
     }
     this.sesiones.set(s.id, s)

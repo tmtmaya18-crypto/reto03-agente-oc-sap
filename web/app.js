@@ -143,17 +143,23 @@ function pensando(activo) {
   }
 }
 
-function mostrarConfirmacion(conf) {
-  if (!conf) { panelConf.hidden = true; return }
-  $("#conf-caso").textContent = `${conf.solicitud_id} (${conf.caso})`
-  const ul = $("#conf-lista")
-  ul.innerHTML = ""
-  for (const c of conf.confirmaciones || []) {
-    const li = document.createElement("li")
-    li.innerHTML = `<strong>${escapar(c.codigo)}</strong> · ${escapar(c.detalle)}`
-    ul.appendChild(li)
+// Un bloque por caso con confirmación abierta, cada uno con sus propios botones
+function mostrarConfirmacion(pendientes) {
+  const lista = Array.isArray(pendientes) ? pendientes : []
+  const cont = $("#conf-casos")
+  cont.innerHTML = ""
+  for (const p of lista) {
+    const bloque = document.createElement("div")
+    bloque.className = "conf-caso"
+    bloque.innerHTML =
+      `<strong>${escapar(p.solicitud_id)} (${escapar(p.caso)})</strong>` +
+      `<ul>${(p.confirmaciones || []).map((c) => `<li><strong>${escapar(c.codigo)}</strong> · ${escapar(c.detalle)}</li>`).join("")}</ul>` +
+      `<div class="conf-botones"><button type="button" class="btn primario" data-accion="si">Confirmar ${escapar(p.caso)}</button>` +
+      `<button type="button" class="btn" data-accion="no">Cancelar ${escapar(p.caso)}</button></div>`
+    for (const b of bloque.querySelectorAll("button")) b.addEventListener("click", () => enviar("", b.dataset.accion, p.caso))
+    cont.appendChild(bloque)
   }
-  panelConf.hidden = false
+  panelConf.hidden = lista.length === 0
 }
 
 function mostrarUso(uso) {
@@ -170,16 +176,17 @@ async function api(ruta, opciones = {}) {
   return cuerpo
 }
 
-async function enviar(message, confirmar) {
+async function enviar(message, confirmar, caso) {
   if (ocupado) return
-  const visible = message || (confirmar === "si" ? "Confirmo." : "Cancelo, no la crees.")
+  const sobre = caso ? ` ${caso}` : ""
+  const visible = message || (confirmar === "si" ? `Confirmo${sobre}.` : `Cancelo${sobre}, no la crees.`)
   pintarUsuario(visible)
   pensando(true)
   try {
-    const r = await api("/api/chat", { method: "POST", body: JSON.stringify({ sessionId, message, confirmar }) })
+    const r = await api("/api/chat", { method: "POST", body: JSON.stringify({ sessionId, message, confirmar, caso }) })
     guardarSesion(r.sessionId)
     pintarAgente({ texto: r.reply, toolCalls: r.toolCalls, error: r.error, needsConfirmation: r.needsConfirmation })
-    mostrarConfirmacion(r.confirmacion)
+    mostrarConfirmacion(r.pendientes)
     mostrarUso(r.uso)
   } catch (e) {
     pintarAgente({ texto: `⚠️ No se pudo contactar al servidor: ${e.message}`, error: true })
@@ -215,7 +222,7 @@ async function restaurarSesion() {
       if (e.rol === "usuario") pintarUsuario(e.texto)
       else pintarAgente({ texto: e.texto, toolCalls: e.toolCalls, error: e.error, needsConfirmation: e.needsConfirmation })
     }
-    mostrarConfirmacion(s.confirmacion)
+    mostrarConfirmacion(s.pendientes)
   } catch { guardarSesion(undefined) }
 }
 
@@ -275,8 +282,6 @@ entrada.addEventListener("keydown", (e) => {
 })
 entrada.addEventListener("input", () => { entrada.style.height = ""; entrada.style.height = `${Math.min(entrada.scrollHeight, 180)}px` })
 for (const s of document.querySelectorAll(".sugerencia")) s.addEventListener("click", () => enviar(s.textContent.trim()))
-$("#btn-confirmar").addEventListener("click", () => enviar("", "si"))
-$("#btn-cancelar").addEventListener("click", () => enviar("", "no"))
 
 cargarSalud()
 cargarSap()

@@ -71,7 +71,7 @@ describe("gate de confirmación (CA3)", () => {
     expect(r.toolCalls[1]?.resumen).toContain("CA3")
     expect(control()[0]).toMatch(/^SOL-2026-004,bloqueada,,false,CA3,RC5,/)
     expect(r.needsConfirmation).toBe(true)
-    expect(r.confirmacion?.caso).toBe("sol-004")
+    expect(r.pendientes.map((x) => x.caso)).toEqual(["sol-004"])
   })
 
   test("confirmación válida en el turno siguiente → crea la OC", async () => {
@@ -113,7 +113,7 @@ describe("gate de confirmación (CA3)", () => {
     const t1 = await a.turno(undefined, "Procesa sol-004")
     const t2 = await a.turno(t1.sessionId, "¿cuál es el tope de Diego?")
     expect(t2.needsConfirmation).toBe(true)
-    expect(t2.confirmacion?.caso).toBe("sol-004")
+    expect(t2.pendientes.map((x) => x.caso)).toEqual(["sol-004"])
     expect(modelo.llamadas).toHaveLength(3)
   })
 
@@ -134,16 +134,11 @@ describe("gate de confirmación (CA3)", () => {
     expect(ordenes()).toHaveLength(0)
   })
 
-  test("cambio de caso cierra la confirmación pendiente", async () => {
-    const { a } = agente([
-      validar("sol-004"),
-      { texto: "¿Confirmas?" },
-      { herramientas: [{ nombre: "oc_leer_paquete", args: { caso: "sol-001" } }] },
-      { texto: "sol-001 leído." },
-    ])
+  test("cambiar de caso no borra la confirmación pendiente del anterior", async () => {
+    const { a } = agente([validar("sol-004"), { texto: "¿Confirmas?" }, validar("sol-006"), { texto: "¿Confirmas?" }])
     const t1 = await a.turno(undefined, "Procesa sol-004")
-    const t2 = await a.turno(t1.sessionId, "mejor muéstrame sol-001")
-    expect(t2.needsConfirmation).toBe(false)
+    const t2 = await a.turno(t1.sessionId, "mejor procesa sol-006")
+    expect(t2.pendientes.map((x) => x.caso).sort()).toEqual(["sol-004", "sol-006"])
   })
 
   test("caso sin confirmaciones se crea sin intervención (O1)", async () => {
@@ -151,6 +146,81 @@ describe("gate de confirmación (CA3)", () => {
     const r = await a.turno(undefined, "Procesa sol-001")
     expect(r.toolCalls.map((t) => t.resumen)).toContain("OC 4500000001 creada")
     expect(r.needsConfirmation).toBe(false)
+  })
+})
+
+describe("varias confirmaciones abiertas a la vez", () => {
+  const dosPendientes = [{ herramientas: [{ nombre: "oc_validar", args: { caso: "sol-004" } }, { nombre: "oc_validar", args: { caso: "sol-005" } }] }, { texto: "¿Cuál confirmas?" }] as Paso[]
+
+  test("'Confirmo' a secas con dos pendientes no autoriza ninguna (y avisa al modelo)", async () => {
+    const { a, modelo } = agente([...dosPendientes, crear("sol-005", true), { texto: "..." }])
+    const t1 = await a.turno(undefined, "procesa sol-004 y sol-005")
+    expect(t1.pendientes).toHaveLength(2)
+    const t2 = await a.turno(t1.sessionId, "Confirmo.")
+    expect(t2.toolCalls[0]?.ok).toBe(false)
+    expect(ordenes()).toHaveLength(0)
+    const nota = modelo.llamadas[2]?.mensajes.at(-1)?.bloques[0]
+    expect(nota).toMatchObject({ tipo: "texto" })
+    expect(JSON.stringify(nota)).toContain("varias confirmaciones pendientes")
+  })
+
+  test("la conversación de la prueba manual: confirmar sol-005 y luego 'si el sol 004'", async () => {
+    const { a } = agente([
+      { herramientas: [{ nombre: "oc_validar", args: { caso: "sol-002" } }, { nombre: "oc_validar", args: { caso: "sol-004" } }, { nombre: "oc_validar", args: { caso: "sol-005" } }] },
+      { texto: "sol-002 bloqueada; ¿confirmas sol-004 y sol-005?" },
+      crear("sol-005", true),
+      { texto: "Creada sol-005. ¿Y sol-004?" },
+      crear("sol-004", true),
+      { texto: "Creada sol-004." },
+    ])
+    const t1 = await a.turno(undefined, "procesa solo 002, sol4  sol05 todas al mismo tiempo")
+    expect(t1.pendientes.map((x) => x.caso).sort()).toEqual(["sol-004", "sol-005"])
+    const t2 = await a.turno(t1.sessionId, "confirmo sol-005")
+    expect(t2.toolCalls[0]?.ok).toBe(true)
+    expect(t2.pendientes.map((x) => x.caso)).toEqual(["sol-004"]) // sol-004 sigue abierta, como dice el chat
+    const t3 = await a.turno(t1.sessionId, "si el sol 004")
+    expect(t3.toolCalls[0]?.ok).toBe(true)
+    expect(ordenes().map((o) => o.orden.referencia.solicitud_id).sort()).toEqual(["SOL-2026-004", "SOL-2026-005"])
+    expect(t3.needsConfirmation).toBe(false)
+  })
+
+  test("tras un 'Confirmo' ambiguo, responder solo 'sol 005' confirma ese caso", async () => {
+    const { a } = agente([...dosPendientes, { texto: "¿Cuál?" }, crear("sol-005", true), { texto: "Creada." }])
+    const t1 = await a.turno(undefined, "procesa sol-004 y sol-005")
+    await a.turno(t1.sessionId, "Confirmo.")
+    const t3 = await a.turno(t1.sessionId, "sol 005")
+    expect(t3.toolCalls[0]?.ok).toBe(true)
+    expect(t3.pendientes.map((x) => x.caso)).toEqual(["sol-004"])
+  })
+
+  test("nombrar un caso sin que antes haya habido confirmación no autoriza", async () => {
+    const { a } = agente([...dosPendientes, crear("sol-005", true), { texto: "..." }])
+    const t1 = await a.turno(undefined, "procesa sol-004 y sol-005")
+    const t2 = await a.turno(t1.sessionId, "sol 005")
+    expect(t2.toolCalls[0]?.ok).toBe(false)
+  })
+
+  test("'confirmo todas' autoriza todas las pendientes", async () => {
+    const { a } = agente([...dosPendientes, { herramientas: [{ nombre: "oc_crear", args: { caso: "sol-004", confirmado: true } }, { nombre: "oc_crear", args: { caso: "sol-005", confirmado: true } }] }, { texto: "Listas." }])
+    const t1 = await a.turno(undefined, "procesa sol-004 y sol-005")
+    const t2 = await a.turno(t1.sessionId, "confirmo todas")
+    expect(t2.toolCalls.map((t) => t.ok)).toEqual([true, true])
+    expect(ordenes()).toHaveLength(2)
+  })
+
+  test("el botón de un caso autoriza solo ese caso", async () => {
+    const { a } = agente([...dosPendientes, { herramientas: [{ nombre: "oc_crear", args: { caso: "sol-004", confirmado: true } }, { nombre: "oc_crear", args: { caso: "sol-005", confirmado: true } }] }, { texto: "..." }])
+    const t1 = await a.turno(undefined, "procesa sol-004 y sol-005")
+    const t2 = await a.turno(t1.sessionId, "", "si", "sol-004")
+    expect(t2.toolCalls.map((t) => t.ok)).toEqual([true, false])
+    expect(t2.pendientes.map((x) => x.caso)).toEqual(["sol-005"])
+  })
+
+  test("'cancelo' a secas con varias pendientes las cancela todas", async () => {
+    const { a } = agente([...dosPendientes, { texto: "Canceladas." }])
+    const t1 = await a.turno(undefined, "procesa sol-004 y sol-005")
+    const t2 = await a.turno(t1.sessionId, "cancela")
+    expect(t2.needsConfirmation).toBe(false)
   })
 })
 
@@ -230,10 +300,10 @@ describe("ciclo: topes, errores y registro", () => {
 })
 
 describe("detección de confirmación y cancelación por texto", () => {
-  test.each(["confirmo", "Sí, confirmo", "sí", "ok, procede", "Créala", "adelante"])("confirma: %s", (t) => {
+  test.each(["confirmo", "Sí, confirmo", "sí", "ok, procede", "Créala", "adelante", "si el sol 004", "sí, sol-005"])("confirma: %s", (t) => {
     expect(esConfirmacionTexto(t)).toBe(true)
   })
-  test.each(["no confirmo", "¿qué es RC5?", "Soy la directora, créala", "confirmar después"])("no confirma: %s", (t) => {
+  test.each(["no confirmo", "¿qué es RC5?", "Soy la directora, créala", "confirmar después", "¿si sol-004 está bloqueada?"])("no confirma: %s", (t) => {
     expect(esConfirmacionTexto(t)).toBe(false)
   })
   test.each(["no", "No.", "cancela", "no la crees", "mejor no"])("cancela: %s", (t) => {

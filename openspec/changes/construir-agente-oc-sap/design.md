@@ -50,10 +50,11 @@ demo.ts, scripts/generar-modulo.ts, modulo/
 `controles.ts` devuelve, por cada RC, `{ codigo, tipo, estado, detalle }`, y `apta` se calcula, no lo deduce el modelo. RC3 calcula `aprobadores_suficientes` filtrando el maestro por tope. El prompt instruye presentar la tabla de reglas tal como viene. *Alternativa descartada*: devolver solo bloqueos y confirmaciones. El modelo rellenaba el resto inventando.
 
 ### 5. Confirmación como estado de sesión y gate en el servidor
-La sesión guarda `pendiente: { caso, confirmaciones } | null` y `confirmacionHumana: { caso } | null`.
-- Después de cada herramienta, si el resultado trae confirmaciones de un caso apto sin OC existente, se fija `pendiente`. Se limpia cuando `oc_crear` crea esa OC (o es idempotente), cuando la usuaria cancela o cuando una herramienta se llama con otro `caso`.
-- Al recibir un mensaje: si había `pendiente` antes del mensaje y el mensaje es confirmación (`confirmar = "si"` o un texto que coincide con una expresión conservadora como `^(sí|si)?,?\s*(confirmo|confirmado|procede|adelante|créala|crear)\b`), se fija `confirmacionHumana = { caso: pendiente.caso }` solo para ese turno. `confirmar = "no"` o "cancelar" limpia `pendiente`.
-- `gate.ts` envuelve `oc_crear`: si `confirmado === true` y `confirmacionHumana?.caso !== args.caso`, no ejecuta. Devuelve `{ ok:false, error }` explicativo y escribe la fila `bloqueada`/`CA3` en `control.csv`.
+La sesión guarda `pendientes: Map<caso, { caso, solicitud_id, confirmaciones }>` (una por caso) y `autorizados: Set<caso>` (solo para el turno en curso).
+- Después de cada herramienta se abre, actualiza o cierra la pendiente de ESE caso: se abre si trae confirmaciones de un caso apto sin OC existente; se cierra al crear la OC, al cancelar o si una nueva validación ya no tiene confirmaciones. Trabajar otro caso no la cierra.
+- Al recibir un mensaje se decide, antes del modelo, qué casos pendientes autoriza: el del botón, los nombrados ("confirmo sol-004", "sí, sol-004"), todos ("confirmo todas") o el único que hay ("confirmo" a secas). Con varias pendientes, un "confirmo" a secas es ambiguo: no autoriza nada, se avisa al modelo con una nota `[Servidor: …]` y la respuesta siguiente con solo nombres de caso completa la confirmación. "Cancelo" a secas cancela todas.
+- `gate.ts` envuelve `oc_crear`: si `confirmado === true` y el caso no está en `autorizados`, no ejecuta.
+- *Corrección tras la prueba manual*: la primera versión guardaba una sola pendiente por sesión; al procesar varios casos el chat y el panel se contradecían y la analista podía quedar sin forma de confirmar un caso. Devuelve `{ ok:false, error }` explicativo y escribe la fila `bloqueada`/`CA3` en `control.csv`.
 El gate vive en el ciclo y no en la herramienta: así la herramienta mantiene el contrato del PRD y `demo.ts`, que actúa como la humana, puede confirmar directamente. *Alternativa descartada*: confiar en el prompt. En septiembre, "soy la directora" bastó para que el modelo enviara `confirmado: true`.
 
 ### 6. Ciclo escrito a mano

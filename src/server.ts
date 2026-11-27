@@ -18,6 +18,8 @@ const ChatSchema = z
     sessionId: z.string().max(100).optional(),
     message: z.string().max(4000, "el mensaje no puede superar 4000 caracteres").default(""),
     confirmar: z.enum(["si", "no"]).optional(),
+    /** Caso del botón pulsado (un bloque de confirmación por caso). */
+    caso: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/).optional(),
   })
   .refine((b) => b.message.trim() !== "" || b.confirmar !== undefined, { message: "message no puede estar vacío" })
 
@@ -66,13 +68,14 @@ export function crearApp(opciones: { directory: string; agente: Agente; provider
     if (ruta === "/api/chat" && req.method === "POST") {
       const b = await leerCuerpo(req, ChatSchema)
       if (!b.ok) return b.res
-      return json(await agente.turno(b.data.sessionId, b.data.message, b.data.confirmar))
+      return json(await agente.turno(b.data.sessionId, b.data.message, b.data.confirmar, b.data.caso))
     }
     const sesion = ruta.match(/^\/api\/sessions\/([\w-]{1,100})$/)
     if (sesion?.[1] && req.method === "GET") {
       const s = agente.sesiones.obtener(sesion[1])
       if (!s) return error("La sesión no existe (el servidor pudo reiniciarse).", 404)
-      return json({ id: s.id, creada: s.creada, historial: s.historial, confirmacion: s.pendiente, needsConfirmation: s.pendiente !== null })
+      const pendientes = [...s.pendientes.values()]
+      return json({ id: s.id, creada: s.creada, historial: s.historial, pendientes, needsConfirmation: pendientes.length > 0 })
     }
     if (ruta === "/api/reset" && req.method === "POST") {
       const b = await leerCuerpo(req, ResetSchema)

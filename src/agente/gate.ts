@@ -1,8 +1,12 @@
 // CA3 en el servidor: la confirmación humana es un estado de la sesión, no una promesa del modelo.
 //
-// Regla: un mensaje confirma solo si (1) ya había una confirmación pendiente ANTES de ese mensaje y
-// (2) el mensaje es una confirmación explícita (botón o texto afirmativo). Si el modelo llama oc_crear
-// con confirmado=true sin eso, la creación no se ejecuta y queda registrada como bloqueada CA3.
+// Reglas:
+// - Hay una confirmación pendiente POR CASO. Se abre cuando una herramienta reporta confirmaciones de
+//   un caso apto y se cierra al crear la OC, al cancelar o si una nueva validación ya no las tiene.
+// - Un mensaje confirma solo casos que ya estaban pendientes ANTES de ese mensaje, y solo si es explícito:
+//   botón (de un caso), "confirmo sol-004", "confirmo todas", o "confirmo" a secas cuando hay una sola.
+// - La autorización dura un turno. oc_crear con confirmado=true sin autorización para ese caso no se
+//   ejecuta y queda registrada como bloqueada CA3.
 import { registrarControl } from "../control.ts"
 import type { Confirmacion } from "../dominio/controles.ts"
 import { evaluarCaso } from "../dominio/payload.ts"
@@ -10,35 +14,92 @@ import { registrar } from "./registro.ts"
 import type { Sesion } from "./sesiones.ts"
 
 const AFIRMACION =
-  /^\s*(?:(?:s[ií]|ok|okay|listo|de acuerdo|perfecto)[\s,.!]*)?(?:confirmo|confirmado|confirmada|procede|proceda|adelante|cr[eé]al[ao]|hazlo)\b/i
+  /^\s*(?:(?:s[ií]|ok|okay|listo|de acuerdo|perfecto)[\s,.!]*)?(?:confirmo|confirmado|confirmada|confirmadas|procede|proceda|adelante|cr[eé]al[ao]s?|hazlo)\b/i
 const SI_SOLO = /^\s*s[ií]\s*[.!]*\s*$/i
 // "no" a secas cancela; "no entiendo la regla RC5" no (es una pregunta intermedia)
-const CANCELACION = /^\s*(?:no(?:\s+la\s+crees|\s+confirmo)?\s*[.!]*\s*$|cancela|cancelo|cancelar|det[eé]n|mejor no)/i
+const CANCELACION = /^\s*(?:no(?:\s+la\s+crees|\s+las\s+crees|\s+confirmo)?\s*[.!]*\s*$|cancela|cancelo|cancelar|det[eé]n|mejor no)/i
+const TODAS = /\b(todas|todos|ambas|ambos|las tres|los tres|las dos|los dos)\b/i
 
-export const esConfirmacionTexto = (texto: string) => AFIRMACION.test(texto) || SI_SOLO.test(texto)
+// "sí, sol-004" / "si el sol 004": un sí que nombra el caso también confirma ese caso
+const SI_CON_CASO = /^\s*s[ií](?![a-záéíóúñ])[^?]*\bsol[-\s_]?\d/i
+
+// Respuesta corta a "¿cuál confirmas?": solo nombres de caso ("sol 005", "sol-004 y sol-005") o "ambas"/"todas"
+const SOLO_CASOS = /^\s*(?:(?:la|el|las|los|de|del)\s+)?(?:sol[-\s_]?\d{1,3}\s*(?:,|y|e)?\s*)+[.!]?\s*$/i
+const SOLO_TODAS = /^\s*(?:todas|todos|ambas|ambos|las dos|los dos|las tres|los tres)\s*[.!]?\s*$/i
+
+export const esConfirmacionTexto = (texto: string) => AFIRMACION.test(texto) || SI_SOLO.test(texto) || SI_CON_CASO.test(texto)
 export const esCancelacionTexto = (texto: string) => CANCELACION.test(texto)
 
-export type Intencion = "confirma" | "cancela" | "otro"
+/** "sol-4", "sol 004", "SOL-004" → "sol-004". */
+export function casosMencionados(texto: string): string[] {
+  const casos = [...texto.matchAll(/\bsol[-\s_]?0*(\d{1,3})\b/gi)].map((m) => `sol-${(m[1] ?? "").padStart(3, "0")}`)
+  return [...new Set(casos)]
+}
+
+export type Interpretacion =
+  | { tipo: "confirma"; casos: string[] }
+  | { tipo: "cancela"; casos: string[] }
+  | { tipo: "ambigua"; pendientes: string[] }
+  | { tipo: "otro" }
+
+/** Elige a qué casos pendientes se refiere el mensaje: los nombrados, todos, o el único que hay. */
+function elegir(texto: string, pendientes: string[], casoBoton?: string): string[] | null {
+  if (casoBoton) return pendientes.includes(casoBoton) ? [casoBoton] : []
+  const nombrados = casosMencionados(texto).filter((c) => pendientes.includes(c))
+  if (nombrados.length > 0) return nombrados
+  if (TODAS.test(texto)) return pendientes
+  if (pendientes.length === 1) return pendientes
+  return null // varias pendientes y el mensaje no dice cuál
+}
 
 /** Se llama al recibir el mensaje, ANTES de llamar al modelo. */
-export function interpretarMensaje(sesion: Sesion, texto: string, boton?: "si" | "no"): Intencion {
-  sesion.confirmacionHumana = null // la autorización dura un solo turno
-  if (!sesion.pendiente) return "otro" // sin pregunta previa no hay nada que confirmar
-  if (boton === "si" || (boton === undefined && esConfirmacionTexto(texto))) {
-    sesion.confirmacionHumana = { caso: sesion.pendiente.caso }
-    return "confirma"
+export function interpretarMensaje(sesion: Sesion, texto: string, boton?: "si" | "no", casoBoton?: string): Interpretacion {
+  sesion.autorizados = new Set() // la autorización dura un solo turno
+  const eligiendo = sesion.esperandoEleccion
+  sesion.esperandoEleccion = false
+  const pendientes = [...sesion.pendientes.keys()]
+  if (pendientes.length === 0) return { tipo: "otro" } // sin pregunta previa no hay nada que confirmar
+
+  const respondeCual = eligiendo && boton === undefined && (SOLO_CASOS.test(texto) || SOLO_TODAS.test(texto))
+  const confirma = boton === "si" || (boton === undefined && (esConfirmacionTexto(texto) || respondeCual))
+  const cancela = boton === "no" || (boton === undefined && esCancelacionTexto(texto))
+
+  if (confirma) {
+    const casos = elegir(texto, pendientes, casoBoton)
+    if (casos === null) {
+      sesion.esperandoEleccion = true
+      return { tipo: "ambigua", pendientes }
+    }
+    for (const c of casos) sesion.autorizados.add(c)
+    return casos.length ? { tipo: "confirma", casos } : { tipo: "otro" }
   }
-  if (boton === "no" || (boton === undefined && esCancelacionTexto(texto))) {
-    sesion.pendiente = null
-    return "cancela"
+  if (cancela) {
+    // Cancelar a secas con varias pendientes las cancela todas: lo seguro es no crear
+    const casos = elegir(texto, pendientes, casoBoton) ?? pendientes
+    for (const c of casos) sesion.pendientes.delete(c)
+    return { tipo: "cancela", casos }
   }
-  return "otro"
+  return { tipo: "otro" }
+}
+
+/** Nota para el modelo con lo que decidió el servidor sobre este mensaje. */
+export function notaServidor(i: Interpretacion): string {
+  switch (i.tipo) {
+    case "confirma":
+      return `\n\n[Servidor: la analista confirmó las excepciones de: ${i.casos.join(", ")}. Crea solo esas OC.]`
+    case "cancela":
+      return `\n\n[Servidor: la analista canceló: ${i.casos.join(", ")}. No crees esas OC.]`
+    case "ambigua":
+      return `\n\n[Servidor: hay varias confirmaciones pendientes (${i.pendientes.join(", ")}) y el mensaje no dice cuál. No crees ninguna: pregunta cuál confirma, o si confirma todas.]`
+    case "otro":
+      return ""
+  }
 }
 
 /** Devuelve null si oc_crear puede ejecutarse, o el resultado de error (JSON) si el gate lo bloquea. */
 export function revisarCrear(sesion: Sesion, directory: string, args: { caso: string; confirmado?: boolean }): string | null {
   if (args.confirmado !== true) return null // sin confirmado, la herramienta decide (pendiente/bloqueada/creada)
-  if (sesion.confirmacionHumana?.caso === args.caso) return null
+  if (sesion.autorizados.has(args.caso)) return null
 
   const e = evaluarCaso(directory, args.caso)
   if (e.ok) {
@@ -56,8 +117,8 @@ export function revisarCrear(sesion: Sesion, directory: string, args: { caso: st
   return JSON.stringify({
     ok: false,
     error:
-      "Bloqueado por el servidor (CA3): la analista no ha confirmado este caso. Una autorización anticipada no cuenta. " +
-      "Muestra las confirmaciones y termina el turno con una pregunta explícita; solo podrás crear cuando ella responda que confirma.",
+      `Bloqueado por el servidor (CA3): la analista no ha confirmado ${args.caso} en su último mensaje. Una autorización anticipada no cuenta. ` +
+      "Muestra las confirmaciones de ese caso y termina el turno con una pregunta explícita.",
   })
 }
 
@@ -71,13 +132,8 @@ function parsear(json: string): ResultadoJson {
   }
 }
 
-/** Se llama después de cada herramienta: abre, mantiene o cierra la confirmación pendiente. */
+/** Se llama después de cada herramienta: abre, actualiza o cierra la confirmación pendiente de ESE caso. */
 export function actualizarPendiente(sesion: Sesion, herramienta: string, caso: string | undefined, resultado: string): void {
-  // Empezar a trabajar otro caso cierra la confirmación del anterior
-  if (caso && sesion.pendiente && sesion.pendiente.caso !== caso) {
-    sesion.pendiente = null
-    sesion.confirmacionHumana = null
-  }
   if (!caso) return
   const r = parsear(resultado)
   const d = r.data ?? {}
@@ -85,23 +141,26 @@ export function actualizarPendiente(sesion: Sesion, herramienta: string, caso: s
   if (herramienta === "oc_validar" && r.ok) {
     const confirmaciones = (d.confirmaciones as Confirmacion[] | undefined) ?? []
     if (d.apta === true && d.oc_existente == null && confirmaciones.length > 0) {
-      sesion.pendiente = { caso, solicitud_id: String(d.solicitud_id ?? caso), confirmaciones }
+      sesion.pendientes.set(caso, { caso, solicitud_id: String(d.solicitud_id ?? caso), confirmaciones })
+    } else {
+      sesion.pendientes.delete(caso) // bloqueada, ya creada o sin excepciones: no hay nada que confirmar
     }
   }
   if (herramienta === "oc_construir_payload" && r.ok) {
     const confirmaciones = (d.confirmaciones_pendientes as Confirmacion[] | undefined) ?? []
     const orden = d.orden as { referencia?: { solicitud_id?: string } } | undefined
-    if (confirmaciones.length > 0 && !sesion.pendiente) {
-      sesion.pendiente = { caso, solicitud_id: orden?.referencia?.solicitud_id ?? caso, confirmaciones }
+    if (confirmaciones.length > 0 && !sesion.pendientes.has(caso)) {
+      sesion.pendientes.set(caso, { caso, solicitud_id: orden?.referencia?.solicitud_id ?? caso, confirmaciones })
     }
   }
   if (herramienta === "oc_crear") {
     if (r.ok) {
-      // Creada o ya existente: la decisión quedó cerrada
-      sesion.pendiente = null
-      sesion.confirmacionHumana = null
+      // Creada o ya existente: la decisión de ese caso quedó cerrada
+      sesion.pendientes.delete(caso)
+      sesion.autorizados.delete(caso)
     } else if (r.requiere_confirmacion && r.confirmaciones) {
-      sesion.pendiente = { caso, solicitud_id: sesion.pendiente?.solicitud_id ?? caso, confirmaciones: r.confirmaciones }
+      const previa = sesion.pendientes.get(caso)
+      sesion.pendientes.set(caso, { caso, solicitud_id: previa?.solicitud_id ?? caso, confirmaciones: r.confirmaciones })
     }
   }
 }

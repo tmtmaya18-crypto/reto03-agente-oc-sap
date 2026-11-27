@@ -68,7 +68,7 @@ Resultado esperado:
 ## Pruebas
 
 ```bash
-bun test            # 110 pruebas: dominio, herramientas, ciclo con modelo falso, API, módulo
+bun test            # 120 pruebas: dominio, herramientas, ciclo con modelo falso, API, módulo
 bun run typecheck   # TypeScript estricto, sin any
 ```
 
@@ -76,14 +76,14 @@ bun run typecheck   # TypeScript estricto, sin any
 
 | Método | Ruta | Cuerpo → respuesta |
 |---|---|---|
-| `POST` | `/api/chat` | `{ sessionId?, message, confirmar?: "si" \| "no" }` → `{ sessionId, reply, toolCalls[], needsConfirmation, confirmacion, uso, error }` |
+| `POST` | `/api/chat` | `{ sessionId?, message, confirmar?: "si" \| "no", caso? }` → `{ sessionId, reply, toolCalls[], needsConfirmation, pendientes[], uso, error }` |
 | `GET` | `/api/sessions/:id` | Historial completo de la sesión y confirmación pendiente |
 | `GET` | `/api/health` | `{ ok, provider, model, modelo_configurado }`, sin claves |
 | `POST` | `/api/reset` | `{ modo?: "demo" \| "vacio" }` → reinicia el SAP simulado |
 | `GET` | `/api/sap` | Órdenes creadas en el SAP simulado |
 | `GET` | `/api/evidencia/:caso/:archivo` | `aprobacion.pdf`, `aprobacion.txt` o `trazabilidad.json` de un caso (el chat los enlaza) |
 
-`toolCalls[]` trae, por cada llamada del turno, `{ nombre, args, resumen, ok, detalle }`. `confirmar: "si"` es el botón de confirmar; solo cuenta si el agente ya había hecho la pregunta.
+`toolCalls[]` trae, por cada llamada del turno, `{ nombre, args, resumen, ok, detalle }`. `pendientes[]` trae una entrada por cada caso con confirmación abierta. `confirmar: "si"` con `caso` es el botón de confirmar de ese caso; solo cuenta si el agente ya había hecho la pregunta.
 
 ## Estructura
 

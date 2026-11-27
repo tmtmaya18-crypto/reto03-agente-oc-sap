@@ -3,13 +3,12 @@
 // confirmación (CA3), registro de cada llamada (CA4) y errores que no matan la sesión (CA5).
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import type { Confirmacion } from "../dominio/controles.ts"
 import { ErrorLLM, sumarUso, totalTokens, usoVacio, type Bloque, type ProveedorLLM, type Uso } from "../llm/adapter.ts"
 import type { SapAdapter } from "../sap/adapter.ts"
-import { actualizarPendiente, interpretarMensaje, revisarCrear } from "./gate.ts"
+import { actualizarPendiente, interpretarMensaje, notaServidor, revisarCrear } from "./gate.ts"
 import { buscarHerramienta, DEFINICIONES } from "./herramientas.ts"
 import { registrar } from "./registro.ts"
-import { AlmacenSesiones, type Sesion, type ToolCallVisible } from "./sesiones.ts"
+import { AlmacenSesiones, type Pendiente, type Sesion, type ToolCallVisible } from "./sesiones.ts"
 
 export type ConfigAgente = {
   directory: string
@@ -26,7 +25,8 @@ export type RespuestaTurno = {
   reply: string
   toolCalls: ToolCallVisible[]
   needsConfirmation: boolean
-  confirmacion: { caso: string; solicitud_id: string; confirmaciones: Confirmacion[] } | null
+  /** Una entrada por caso con confirmación abierta (el front pinta un bloque con botones por cada una). */
+  pendientes: Pendiente[]
   uso: { tokens_sesion: number; tope_sesion: number; detalle: Uso }
   error: boolean
 }
@@ -99,22 +99,18 @@ export class Agente {
     return totalTokens(this.usoGlobal)
   }
 
-  async turno(sessionId: string | undefined, mensajeUsuario: string, boton?: "si" | "no"): Promise<RespuestaTurno> {
+  async turno(sessionId: string | undefined, mensajeUsuario: string, boton?: "si" | "no", casoBoton?: string): Promise<RespuestaTurno> {
     const sesion = this.sesiones.obtenerOCrear(sessionId)
-    const textoUsuario = mensajeUsuario.trim() || (boton === "si" ? "Confirmo." : boton === "no" ? "Cancelo, no la crees." : "")
+    const sobre = casoBoton ? ` ${casoBoton}` : ""
+    const textoUsuario =
+      mensajeUsuario.trim() || (boton === "si" ? `Confirmo${sobre}.` : boton === "no" ? `Cancelo${sobre}, no la crees.` : "")
     sesion.historial.push({ rol: "usuario", texto: textoUsuario, ts: new Date().toISOString() })
 
     const bloqueo = this.verificarTopes(sesion)
     if (bloqueo) return this.cerrar(sesion, bloqueo, [], true)
 
     // CA3: se decide ANTES de llamar al modelo si este mensaje confirma o cancela
-    const intencion = interpretarMensaje(sesion, textoUsuario, boton)
-    const nota =
-      intencion === "confirma"
-        ? `\n\n[Servidor: la analista confirmó las excepciones del caso ${sesion.confirmacionHumana?.caso}.]`
-        : intencion === "cancela"
-          ? "\n\n[Servidor: la analista canceló; no crees la OC.]"
-          : ""
+    const nota = notaServidor(interpretarMensaje(sesion, textoUsuario, boton, casoBoton))
     sesion.mensajes.push({ rol: "usuario", bloques: [{ tipo: "texto", texto: textoUsuario + nota }] })
 
     const llamadas: ToolCallVisible[] = []
@@ -240,14 +236,15 @@ export class Agente {
   }
 
   private cerrar(sesion: Sesion, reply: string, toolCalls: ToolCallVisible[], error: boolean): RespuestaTurno {
-    const needsConfirmation = sesion.pendiente !== null
+    const pendientes = [...sesion.pendientes.values()]
+    const needsConfirmation = pendientes.length > 0
     sesion.historial.push({ rol: "agente", texto: reply, ts: new Date().toISOString(), toolCalls, needsConfirmation, error })
     return {
       sessionId: sesion.id,
       reply,
       toolCalls,
       needsConfirmation,
-      confirmacion: sesion.pendiente,
+      pendientes,
       uso: { tokens_sesion: totalTokens(sesion.uso), tope_sesion: this.config.maxTokensSesion, detalle: sesion.uso },
       error,
     }
