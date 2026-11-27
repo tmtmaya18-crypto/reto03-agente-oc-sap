@@ -59,8 +59,8 @@
 
 ## 10. Módulo reutilizable
 
-- [ ] 10.1 Implementar `scripts/generar-modulo.ts` y generar `modulo/agent.md`, `modulo/skill/ordenes-compra/SKILL.md` y `modulo/tools/oc.ts` (re-export)
-- [ ] 10.2 Prueba de sincronía del módulo con las fuentes y prueba de importación de las herramientas sin servidor
+- [x] 10.1 Implementar `scripts/generar-modulo.ts` y generar `modulo/agent.md`, `modulo/skill/ordenes-compra/SKILL.md` y `modulo/tools/oc.ts` (re-export)
+- [x] 10.2 Prueba de sincronía del módulo con las fuentes y prueba de importación de las herramientas sin servidor
 
 ## 11. Despliegue y documentación
 
