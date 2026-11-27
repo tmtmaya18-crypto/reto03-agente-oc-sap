@@ -1,6 +1,6 @@
 // HU-1: lectura y normalización del paquete de un caso (PRD 7.2).
 // Un adjunto ausente es `null` + nombre en `faltantes`; solo correo y solicitud son indispensables.
-import { existsSync } from "node:fs"
+import { existsSync, readdirSync } from "node:fs"
 import { join } from "node:path"
 import { leerJson, leerTexto, rutas, validarNombreCaso } from "./archivos.ts"
 import { normalizarNit } from "./maestros.ts"
@@ -100,11 +100,24 @@ export function leerAprobacionArchivo(directory: string, caso: string): Resultad
 
 const PEDIR = "Pide al solicitante que reenvíe el paquete completo."
 
+/** Para que el agente sugiera un caso real en vez de adivinar uno. */
+export function casosDisponibles(directory: string): string {
+  try {
+    const casos = readdirSync(rutas.solicitudes(directory), { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .map((d) => d.name)
+      .sort()
+    return casos.length ? `Casos disponibles: ${casos.join(", ")}.` : ""
+  } catch {
+    return ""
+  }
+}
+
 export function leerPaquete(directory: string, caso: string): Resultado<Paquete> {
   const nombre = validarNombreCaso(caso)
   if (!nombre.ok) return nombre
   const dir = rutas.caso(directory, caso)
-  if (!existsSync(dir)) return fallo(`El caso "${caso}" no existe en fixtures/reto-03/solicitudes/.`)
+  if (!existsSync(dir)) return fallo(`El caso "${caso}" no existe en fixtures/reto-03/solicitudes/. ${casosDisponibles(directory)}`)
 
   const correo = leerJson(join(dir, "correo.json"), CorreoSchema, `${caso}/correo.json`)
   if (!correo.ok) return fallo(`${correo.error} ${PEDIR}`)

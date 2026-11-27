@@ -89,6 +89,14 @@ export function crearApp(opciones: { directory: string; agente: Agente; provider
       }))
       return json({ ok: true, total: ordenes.length, ordenes })
     }
+    // Evidencia y trazabilidad de un caso: solo estos tres nombres, con el caso validado (sin traversal)
+    const ev = ruta.match(/^\/api\/evidencia\/([A-Za-z0-9][A-Za-z0-9_-]{0,63})\/(aprobacion\.pdf|aprobacion\.txt|trazabilidad\.json)$/)
+    if (ev?.[1] && ev[2] && req.method === "GET") {
+      const destino = join(directory, "out", ev[1], ev[2])
+      if (!existsSync(destino)) return error("Ese archivo todavía no existe: genera la evidencia o crea la OC primero.", 404)
+      const tipo = ev[2].endsWith(".pdf") ? "application/pdf" : ev[2].endsWith(".json") ? "application/json; charset=utf-8" : "text/plain; charset=utf-8"
+      return new Response(readFileSync(destino), { headers: { "content-type": tipo, "cache-control": "no-store" } })
+    }
     const archivo = ESTATICOS[ruta]
     if (archivo && req.method === "GET") {
       const destino = join(web, archivo)

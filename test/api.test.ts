@@ -104,6 +104,22 @@ describe("API", () => {
   })
 })
 
+describe("evidencia descargable", () => {
+  test("sirve el PDF de un caso con OC y rechaza otros archivos", async () => {
+    const pdf = await pedir("/api/evidencia/sol-001/aprobacion.pdf")
+    expect(pdf.status).toBe(200)
+    expect(pdf.headers.get("content-type")).toBe("application/pdf")
+    expect((await pedir("/api/evidencia/sol-004/aprobacion.pdf")).status).toBe(404) // aún no generada
+    expect((await pedir("/api/evidencia/sol-001/..%2F..%2F.env")).status).toBe(404)
+    expect((await pedir("/api/evidencia/sap/ordenes.jsonl")).status).toBe(404)
+  })
+
+  test("un caso inexistente lista los casos disponibles", async () => {
+    const r = JSON.parse(await oc.leer_paquete.execute({ caso: "sol-009" }, { directory: dir, sessionId: "t" })) as { error: string }
+    expect(r.error).toContain("Casos disponibles: sol-001, sol-002, sol-003, sol-004, sol-005, sol-006.")
+  })
+})
+
 describe("concurrencia", () => {
   test("dos creaciones simultáneas de la misma solicitud dejan una sola OC", async () => {
     await pedir("/api/reset", { modo: "vacio" })

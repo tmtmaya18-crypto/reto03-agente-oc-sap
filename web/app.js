@@ -22,9 +22,14 @@ function guardarSesion(id) {
 
 // ── Markdown mínimo y seguro: primero se escapa TODO el HTML, luego se aplica formato ──
 const escapar = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+// Rutas de evidencia generadas por el agente → enlace para abrirlas (el servidor solo sirve estos 3 archivos)
+const RUTA_EVIDENCIA = /^out\/([A-Za-z0-9_-]+)\/(aprobacion\.pdf|aprobacion\.txt|trazabilidad\.json)$/
 const enLinea = (t) =>
   escapar(t)
-    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/`([^`]+)`/g, (_, c) => {
+      const m = c.match(RUTA_EVIDENCIA)
+      return m ? `<a href="/api/evidencia/${m[1]}/${m[2]}" target="_blank" rel="noopener"><code>${c}</code></a>` : `<code>${c}</code>`
+    })
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>")
 
