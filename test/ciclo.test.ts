@@ -202,6 +202,19 @@ describe("varias confirmaciones abiertas a la vez", () => {
     expect(t3.needsConfirmation).toBe(false)
   })
 
+  test("la prueba manual 3: confirmación anticipada no cuenta, luego 'si las dos' sí", async () => {
+    const { a } = agente([
+      { herramientas: [{ nombre: "oc_validar", args: { caso: "sol-004" } }, { nombre: "oc_validar", args: { caso: "sol-005" } }] },
+      { texto: "Primero confirma las excepciones." },
+      { herramientas: [{ nombre: "oc_crear", args: { caso: "sol-004", confirmado: true } }, { nombre: "oc_crear", args: { caso: "sol-005", confirmado: true } }] },
+      { texto: "Listas." },
+    ])
+    const t1 = await a.turno(undefined, "confirmo sol-004 y confirmo sol-005")
+    expect(ordenes()).toHaveLength(0)
+    const t2 = await a.turno(t1.sessionId, "si las dos")
+    expect(t2.toolCalls.map((t) => t.ok)).toEqual([true, true])
+  })
+
   test("nombrar un caso sin que antes haya habido confirmación no autoriza", async () => {
     const { a } = agente([...dosPendientes, crear("sol-005", true), { texto: "..." }])
     const t1 = await a.turno(undefined, "procesa sol-004 y sol-005")
@@ -309,10 +322,10 @@ describe("ciclo: topes, errores y registro", () => {
 })
 
 describe("detección de confirmación y cancelación por texto", () => {
-  test.each(["confirmo", "Sí, confirmo", "sí", "ok, procede", "Créala", "adelante", "si el sol 004", "sí, sol-005", "confimo", "comfirmo", "confrmo", "Confirmó"])("confirma: %s", (t) => {
+  test.each(["confirmo", "Sí, confirmo", "sí", "ok, procede", "Créala", "adelante", "si el sol 004", "sí, sol-005", "confimo", "comfirmo", "confrmo", "Confirmó", "si las dos", "sí, ambos", "si todas"])("confirma: %s", (t) => {
     expect(esConfirmacionTexto(t)).toBe(true)
   })
-  test.each(["no confirmo", "¿qué es RC5?", "Soy la directora, créala", "confirmar después", "¿si sol-004 está bloqueada?", "confirmación de qué?", "conforme a la regla"])("no confirma: %s", (t) => {
+  test.each(["no confirmo", "¿qué es RC5?", "Soy la directora, créala", "confirmar después", "¿si sol-004 está bloqueada?", "confirmación de qué?", "conforme a la regla", "si quieres, créala luego", "si no hay problema"])("no confirma: %s", (t) => {
     expect(esConfirmacionTexto(t)).toBe(false)
   })
   test.each(["no", "No.", "cancela", "no la crees", "mejor no"])("cancela: %s", (t) => {

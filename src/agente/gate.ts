@@ -16,19 +16,18 @@ import type { Sesion } from "./sesiones.ts"
 // "confirmo" tolera los errores de tipeo frecuentes: confimo, comfirmo, confrmo, confirmó
 const AFIRMACION =
   /^\s*(?:(?:s[ií]|ok|okay|listo|de acuerdo|perfecto)[\s,.!]*)?(?:co[nm]?fi?r?m(?:[oó]|ad[oa]s?)|procede|proceda|adelante|cr[eé]al[ao]s?|hazlo)(?![a-záéíóúñ])/i
-const SI_SOLO = /^\s*s[ií]\s*[.!]*\s*$/i
+// "sí" solo, o "sí" + a qué se refiere: "sí, las dos", "si ambos", "sí, sol-004". No el "si" condicional ("si quieres…").
+const SI_SOLO =
+  /^\s*s[ií](?:\s*[.!]*\s*$|[\s,]+(?:(?:el|la|los|las|a|para|con)\s+)?(?:sol[-\s_]?\d|todas|todos|ambas|ambos|las dos|los dos|las tres|los tres))/i
 // "no" a secas cancela; "no entiendo la regla RC5" no (es una pregunta intermedia)
 const CANCELACION = /^\s*(?:no(?:\s+la\s+crees|\s+las\s+crees|\s+confirmo)?\s*[.!]*\s*$|cancela|cancelo|cancelar|det[eé]n|mejor no)/i
 const TODAS = /\b(todas|todos|ambas|ambos|las tres|los tres|las dos|los dos)\b/i
-
-// "sí, sol-004" / "si el sol 004": un sí que nombra el caso también confirma ese caso
-const SI_CON_CASO = /^\s*s[ií](?![a-záéíóúñ])[^?]*\bsol[-\s_]?\d/i
 
 // Respuesta corta a "¿cuál confirmas?": solo nombres de caso ("sol 005", "sol-004 y sol-005") o "ambas"/"todas"
 const SOLO_CASOS = /^\s*(?:(?:la|el|las|los|de|del)\s+)?(?:sol[-\s_]?\d{1,3}\s*(?:,|y|e)?\s*)+[.!]?\s*$/i
 const SOLO_TODAS = /^\s*(?:todas|todos|ambas|ambos|las dos|los dos|las tres|los tres)\s*[.!]?\s*$/i
 
-export const esConfirmacionTexto = (texto: string) => AFIRMACION.test(texto) || SI_SOLO.test(texto) || SI_CON_CASO.test(texto)
+export const esConfirmacionTexto = (texto: string) => AFIRMACION.test(texto) || SI_SOLO.test(texto)
 export const esCancelacionTexto = (texto: string) => CANCELACION.test(texto)
 
 /** "sol-4", "sol 004", "SOL-004" → "sol-004". */

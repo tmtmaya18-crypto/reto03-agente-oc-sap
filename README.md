@@ -68,7 +68,7 @@ Resultado esperado:
 ## Pruebas
 
 ```bash
-bun test            # 127 pruebas: dominio, herramientas, ciclo con modelo falso, API, módulo
+bun test            # 133 pruebas: dominio, herramientas, ciclo con modelo falso, API, módulo
 bun run typecheck   # TypeScript estricto, sin any
 ```
 
