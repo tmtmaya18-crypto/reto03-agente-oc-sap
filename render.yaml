@@ -1,0 +1,26 @@
+# Blueprint de Render: New → Blueprint → elegir este repositorio.
+# Render pide el valor de ANTHROPIC_API_KEY al crear el servicio (sync: false = nunca está en el repo).
+services:
+  - type: web
+    name: agente-oc-sap
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: LLM_MODEL
+        value: claude-haiku-5-5
+      - key: LLM_EFFORT
+        value: medium
+      - key: LLM_TIMEOUT_MS
+        value: "60000"
+      - key: MAX_ITERACIONES
+        value: "25"
+      - key: MAX_TOKENS_SESION
+        value: "200000"
+      - key: MAX_TOKENS_GLOBAL
+        value: "3000000"

@@ -1,0 +1,11 @@
+node_modules
+out
+.env
+.env.*
+.git
+.claude
+openspec
+test
+modulo
+*.log
+.DS_Store
