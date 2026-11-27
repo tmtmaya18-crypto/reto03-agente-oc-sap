@@ -20,11 +20,11 @@
 
 ## 4. SAP simulado, control y evidencia
 
-- [ ] 4.1 Definir la interfaz `SapAdapter` en `src/sap/adapter.ts` e implementar `src/sap/mock.ts` sobre `out/sap/ordenes.jsonl` (numeración desde 4500000001, búsqueda por referencia, consulta de proveedor)
-- [ ] 4.2 Implementar `src/control.ts` (append a `out/control.csv` con encabezado)
-- [ ] 4.3 Implementar `src/dominio/evidencia.ts`: `aprobacion.txt` + `sha256` y `aprobacion.pdf` con `pdf-lib` y fuente estándar compatible con tildes
-- [ ] 4.4 Implementar `src/dominio/payload.ts`: `OrdenCompra` validada con `zod` y `trazabilidad.json`
-- [ ] 4.5 Pruebas de numeración, idempotencia, CSV, hash determinista, PDF válido, payload de sol-004 y trazabilidad de sol-006
+- [x] 4.1 Definir la interfaz `SapAdapter` en `src/sap/adapter.ts` e implementar `src/sap/mock.ts` sobre `out/sap/ordenes.jsonl` (numeración desde 4500000001, búsqueda por referencia, consulta de proveedor)
+- [x] 4.2 Implementar `src/control.ts` (append a `out/control.csv` con encabezado)
+- [x] 4.3 Implementar `src/dominio/evidencia.ts`: `aprobacion.txt` + `sha256` y `aprobacion.pdf` con `pdf-lib` y fuente estándar compatible con tildes
+- [x] 4.4 Implementar `src/dominio/payload.ts`: `OrdenCompra` validada con `zod` y `trazabilidad.json`
+- [x] 4.5 Pruebas de numeración, idempotencia, CSV, hash determinista, PDF válido, payload de sol-004 y trazabilidad de sol-006
 
 ## 5. Herramientas
 
