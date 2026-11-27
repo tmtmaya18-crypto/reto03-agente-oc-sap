@@ -231,7 +231,8 @@ function rc6rc7Derivados(a: Acumulado, p: Paquete, proveedor: Proveedor | null, 
       origen: "maestro.proveedores",
       detalle: `La solicitud no trae IVA; se usó el default del proveedor: ${codigo} (${desc}).`,
     }
-    confirmar(a, "RC6", `La solicitud no trae indicador de IVA; se propone ${codigo} (${desc}), default de ${proveedor.nombre}.`, {
+    const nombre = proveedor.nombre.replace(/\.$/, "")
+    confirmar(a, "RC6", `La solicitud no trae indicador de IVA; se propone ${codigo} (${desc}), default de ${nombre}.`, {
       indicador_iva_derivado: codigo,
     })
   }

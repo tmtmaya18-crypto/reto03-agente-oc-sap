@@ -34,8 +34,8 @@
 
 ## 6. Demo sin modelo
 
-- [ ] 6.1 Implementar `demo.ts`: limpia `out/`, procesa los 6 casos, repite sol-001 (idempotencia) y muestra sol-004 sin confirmar y luego confirmada
-- [ ] 6.2 Verificar dos corridas consecutivas sin `ANTHROPIC_API_KEY` con salida idéntica salvo timestamps; commit
+- [x] 6.1 Implementar `demo.ts`: limpia `out/`, procesa los 6 casos, repite sol-001 (idempotencia) y muestra sol-004 sin confirmar y luego confirmada
+- [x] 6.2 Verificar dos corridas consecutivas sin `ANTHROPIC_API_KEY` con salida idéntica salvo timestamps; commit
 
 ## 7. Prompt y conocimiento
 
